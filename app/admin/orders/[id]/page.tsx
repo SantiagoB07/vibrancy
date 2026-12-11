@@ -192,7 +192,7 @@ export default async function AdminOrderDetailPage({
                 {/* Main Content */}
                 <div className="lg:col-span-2 space-y-6">
                     {/* Order Status */}
-                    <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+                    <div className="bg-white rounded-xl shadow-xs border border-gray-100 p-6">
                         <h2 className="text-lg font-semibold text-gray-900 mb-4">
                             Estado del Pedido
                         </h2>
@@ -203,7 +203,7 @@ export default async function AdminOrderDetailPage({
                     </div>
 
                     {/* Order Items */}
-                    <div className="bg-white rounded-xl shadow-sm border border-gray-100">
+                    <div className="bg-white rounded-xl shadow-xs border border-gray-100">
                         <div className="p-6 border-b border-gray-100">
                             <h2 className="text-lg font-semibold text-gray-900">
                                 Productos ({itemsWithPhotos.length})
@@ -215,7 +215,7 @@ export default async function AdminOrderDetailPage({
                                     <div className="flex gap-4">
                                         {/* Product Photos */}
                                         {item.photos.length > 0 && (
-                                            <div className="flex gap-2 flex-shrink-0">
+                                            <div className="flex gap-2 shrink-0">
                                                 {item.photos.map((photo, idx) => (
                                                     <a
                                                         key={idx}
@@ -291,7 +291,7 @@ export default async function AdminOrderDetailPage({
                 {/* Sidebar */}
                 <div className="space-y-6">
                     {/* Order Summary */}
-                    <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+                    <div className="bg-white rounded-xl shadow-xs border border-gray-100 p-6">
                         <h2 className="text-lg font-semibold text-gray-900 mb-4">
                             Resumen
                         </h2>
@@ -322,7 +322,7 @@ export default async function AdminOrderDetailPage({
 
                     {/* Customer Info */}
                     {customer && (
-                        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+                        <div className="bg-white rounded-xl shadow-xs border border-gray-100 p-6">
                             <h2 className="text-lg font-semibold text-gray-900 mb-4">
                                 Cliente
                             </h2>
@@ -372,7 +372,7 @@ export default async function AdminOrderDetailPage({
                     )}
 
                     {/* Timestamps */}
-                    <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+                    <div className="bg-white rounded-xl shadow-xs border border-gray-100 p-6">
                         <h2 className="text-lg font-semibold text-gray-900 mb-4">
                             Fechas
                         </h2>

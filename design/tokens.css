@@ -1,0 +1,168 @@
+/*
+ * Vibrancy's design tokens: the palette, type, motion and the Tailwind v4 theme that maps them to
+ * utilities. Import it after `tailwindcss` in `app/globals.css`. Rules for using them live in
+ * `DESIGN.md`; what a single screen needs stays in that screen.
+ */
+
+/* ── Palette ──
+   One signature color, granate, fills the single action that leads to buying in each view.
+   Everything else is porcelain, ink and one warm neutral hue, rgb(60 45 35), at fixed alphas:
+   5% hover, 9% selected, 12% borders, 22% strong edges and control underlines.
+   Gold and silver are materials, never text or fills of UI. Ratios are against porcelain. */
+:root {
+  --porcelana: #f7f3ee; /* page */
+  --lino: #efe8df; /* behind product photos */
+  --arena: #e4dacd; /* sunken panels */
+  --blanco: #ffffff; /* controls at rest */
+  --noche: #0e0b09; /* hero and campaign sections */
+
+  --tinta: #1b1612; /* titles, body · 16.2:1 */
+  --tinta-2: #4a4038; /* secondary · 9.1:1 */
+  --tinta-3: #6e6257; /* labels, hints · 5.4:1 (4.9:1 on lino) */
+  --tinta-inversa: #f7f3ee;
+  --tinta-inversa-2: #bdb2a6;
+
+  --granate: #6b1e2e; /* primary action · 11.3:1 behind white */
+  --granate-hover: #561522;
+  --granate-suave: rgb(107 30 46 / 0.08);
+
+  --oro-claro: #e7cf9f;
+  --oro: #b08d57;
+  --oro-oscuro: #8a6a3b;
+  --plata-clara: #f2f2f3;
+  --plata: #a7a9ac;
+  --plata-oscura: #76787c;
+
+  --neutro-hover: rgb(60 45 35 / 0.05);
+  --neutro-seleccion: rgb(60 45 35 / 0.09);
+  --neutro-borde: rgb(60 45 35 / 0.12);
+  --neutro-fuerte: rgb(60 45 35 / 0.22);
+
+  --exito: #2f6b45;
+  --error: #9b2222;
+
+  /* Metals as gradients, so a swatch and a rendered piece share one definition. */
+  --metal-oro: linear-gradient(135deg, var(--oro-claro), var(--oro) 55%, var(--oro-oscuro));
+  --metal-plata: linear-gradient(135deg, var(--plata-clara), var(--plata) 55%, var(--plata-oscura));
+}
+
+/* ── Tailwind v4 theme mapping ── */
+@theme inline {
+  --color-porcelana: var(--porcelana);
+  --color-lino: var(--lino);
+  --color-arena: var(--arena);
+  --color-noche: var(--noche);
+  --color-tinta: var(--tinta);
+  --color-tinta-2: var(--tinta-2);
+  --color-tinta-3: var(--tinta-3);
+  --color-tinta-inversa: var(--tinta-inversa);
+  --color-tinta-inversa-2: var(--tinta-inversa-2);
+  --color-granate: var(--granate);
+  --color-granate-hover: var(--granate-hover);
+  --color-granate-suave: var(--granate-suave);
+  --color-oro: var(--oro);
+  --color-plata: var(--plata);
+  --color-neutro-hover: var(--neutro-hover);
+  --color-neutro-seleccion: var(--neutro-seleccion);
+  --color-neutro-borde: var(--neutro-borde);
+  --color-neutro-fuerte: var(--neutro-fuerte);
+  --color-exito: var(--exito);
+  --color-error: var(--error);
+
+  /* One family for everything, as in Alibio: General Sans (Fontshare, free commercial license),
+     self-hosted with next/font/local from app/fonts and exposed as --font-general. */
+  --font-sans: var(--font-general), "General Sans", system-ui, sans-serif;
+
+  /* Two weights only. Nothing is bold: hierarchy comes from size and color. */
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 500;
+  --font-weight-bold: 500;
+
+  /* One size per role, with its line height. Large roles are medium and tightly tracked;
+     titles end in a period. No sustained uppercase. */
+  --text-hero: 72px;
+  --text-hero--line-height: 1;
+  --text-hero--letter-spacing: -0.035em;
+  --text-hero--font-weight: 500;
+  --text-display: 52px;
+  --text-display--line-height: 1.04;
+  --text-display--letter-spacing: -0.03em;
+  --text-display--font-weight: 500;
+  --text-headline: 34px;
+  --text-headline--line-height: 1.1;
+  --text-headline--letter-spacing: -0.025em;
+  --text-headline--font-weight: 500;
+  --text-title: 22px;
+  --text-title--line-height: 1.25;
+  --text-title--letter-spacing: -0.015em;
+  --text-title--font-weight: 500;
+  --text-body-lg: 17px;
+  --text-body-lg--line-height: 1.55;
+  --text-body: 15px;
+  --text-body--line-height: 1.6;
+  --text-caption: 13px;
+  --text-caption--line-height: 1.5;
+  --text-label: 12px;
+  --text-label--line-height: 1.3;
+  --text-label--font-weight: 500;
+
+  /* Soft corners, as in Alibio. Buttons, chips and metal swatches are pills. */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 24px;
+  --radius-full: 9999px;
+
+  /* Elevation only on floating layers (bag drawer, toasts, menus). */
+  --shadow-flotante: 0 0 1px rgb(60 45 35 / 0.3), 0 12px 32px rgb(27 22 18 / 0.12);
+
+  /* ── Motion ──
+     Three curves and five durations for the whole store; every animation is one of five
+     primitives (DESIGN.md › Movimiento). Only transform, opacity and clip-path animate.
+     Exits use `salir` and last 2/3 of their entrance. */
+  --ease-entrar: cubic-bezier(0.16, 1, 0.3, 1); /* what appears: fast in, slow settle */
+  --ease-salir: cubic-bezier(0.3, 0, 0.8, 0.15); /* what leaves: soft start, quick out */
+  --ease-mover: cubic-bezier(0.65, 0, 0.35, 1); /* what changes in place: metal, shine */
+
+  --duracion-respuesta: 120ms; /* press, focus */
+  --duracion-rapida: 240ms; /* hover, selection */
+  --duracion-base: 420ms; /* a component changes: price, caption, badge */
+  --duracion-lenta: 700ms; /* reveal, metal crossfade, engraving */
+  --duracion-escena: 900ms; /* continuity between places: piece to bag, drawer */
+
+  --revelar-distancia: 12px;
+  --revelar-escalon: 60ms; /* stagger between siblings, at most 6 */
+
+  --animate-revelar: revelar var(--duracion-lenta) var(--ease-entrar) both;
+  --animate-brillar: brillar 1.1s var(--ease-mover) both;
+
+  @keyframes brillar {
+    from {
+      transform: translateX(-120%) skewX(-18deg);
+    }
+    to {
+      transform: translateX(220%) skewX(-18deg);
+    }
+  }
+
+  @keyframes revelar {
+    from {
+      opacity: 0;
+      transform: translateY(var(--revelar-distancia));
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

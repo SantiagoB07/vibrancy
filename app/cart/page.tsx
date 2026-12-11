@@ -1,384 +1,291 @@
 "use client";
 
-import { useEffect, useState } from "react";
+/*
+ * Checkout on one page: delivery, payment method and the summary side by side. The order is
+ * created only when the customer presses the single primary action, and Mercado Pago's URL comes
+ * straight from our API response, never from the address bar.
+ */
+
 import Image from "next/image";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Trash2, ShoppingBag, ArrowLeft, ArrowRight } from "lucide-react";
+import { useState, type ComponentProps } from "react";
 import { toast } from "sonner";
+import { clearCart } from "@/lib/local-cart";
+import { precio } from "@/lib/piezas";
+import { cn } from "@/lib/utils";
+import { resumen, useBolsa } from "@/components/sistema/bolsa";
+import { Boton, BotonEnlace } from "@/components/sistema/boton";
+import { Precio, Revelar } from "@/components/sistema/movimiento";
 
-import { getCart, removeFromCart, clearCart, getCartTotal, LocalCartItem } from "@/lib/local-cart";
-import { CustomerForm, CustomerData } from "@/components/checkout/CustomerForm";
-import { formatCOP } from "@/lib/utils";
+type Metodo = "mercadopago" | "transferencia";
 
-function imgUrl(img?: string) {
-    if (!img) return "/images/04.png";
-    if (img.startsWith("http")) return img;
-    return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/product-images/${img}`;
+interface Entrega {
+  name: string;
+  phone: string;
+  email: string;
+  address: string;
+  neighborhood: string;
+  locality: string;
 }
 
-export default function CartPage() {
-    const router = useRouter();
-    const [items, setItems] = useState<LocalCartItem[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [step, setStep] = useState<1 | 2>(1); // 1: carrito, 2: datos de envío
-    const [isPaying, setIsPaying] = useState(false);
+const vacia: Entrega = { name: "", phone: "", email: "", address: "", neighborhood: "", locality: "" };
 
-    const [customerData, setCustomerData] = useState<CustomerData>({
-        name: "",
-        phone: "",
-        email: "",
-        address: "",
-        neighborhood: "",
-        locality: "",
-    });
+/** Each rule returns the message to show, or null. Same rules the old form enforced. */
+const reglas: Record<keyof Entrega, (v: string) => string | null> = {
+  name: (v) => (v.trim().length > 2 ? null : "Escribe tu nombre completo."),
+  phone: (v) => (v.replace(/\D/g, "").length >= 7 ? null : "Escribe un celular válido."),
+  email: (v) => (!v.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) ? null : "Revisa el correo."),
+  address: (v) => (v.trim().length > 5 ? null : "Escribe la dirección completa."),
+  neighborhood: () => null,
+  locality: (v) => (v.trim().length > 2 ? null : "Escribe la ciudad o localidad."),
+};
 
-    const isCustomerFormValid =
-        customerData.name.trim().length > 2 &&
-        customerData.phone.trim().length >= 7 &&
-        customerData.address.trim().length > 5 &&
-        customerData.locality.trim().length > 2;
+const MERCADO_PAGO = /(^|\.)mercadopago\.com(\.[a-z]{2})?$|(^|\.)mercadolibre\.com(\.[a-z]{2})?$/;
 
-    useEffect(() => {
-        setItems(getCart());
-        setLoading(false);
+export default function Pagar() {
+  const router = useRouter();
+  const { items, lista } = useBolsa();
+  const [datos, setDatos] = useState<Entrega>(vacia);
+  const [tocados, setTocados] = useState<Partial<Record<keyof Entrega, boolean>>>({});
+  const [metodo, setMetodo] = useState<Metodo>("mercadopago");
+  const [enviando, setEnviando] = useState(false);
 
-        // Escuchar cambios en el carrito
-        const handleCartUpdate = () => {
-            setItems(getCart());
-        };
-        window.addEventListener("cart-updated", handleCartUpdate);
-        return () => window.removeEventListener("cart-updated", handleCartUpdate);
-    }, []);
+  const total = items.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
+  const errores = Object.fromEntries(
+    (Object.keys(reglas) as (keyof Entrega)[]).map((k) => [k, reglas[k](datos[k])]),
+  ) as Record<keyof Entrega, string | null>;
+  const valido = Object.values(errores).every((e) => !e);
 
-    const handleRemove = (itemId: string) => {
-        removeFromCart(itemId);
-        toast.success("Producto eliminado del carrito");
-    };
+  const campo = (k: keyof Entrega) => ({
+    value: datos[k],
+    error: tocados[k] ? errores[k] : null,
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => setDatos((d) => ({ ...d, [k]: e.target.value })),
+    onBlur: () => setTocados((t) => ({ ...t, [k]: true })),
+  });
 
-    const handleCheckout = async () => {
-        if (!isCustomerFormValid) {
-            toast.error("Por favor completa todos los campos requeridos");
-            return;
-        }
-
-        setIsPaying(true);
-
-        try {
-            // Convertir items del carrito al formato que espera el API
-            const checkoutItems = items.map(item => ({
-                productId: item.productId,
-                productVariantId: item.productVariantId ?? null,
-                quantity: item.quantity,
-                title: item.title,
-                personalizationFront: item.personalizationFront ?? null,
-                personalizationBack: item.personalizationBack ?? null,
-                engravingFont: item.engravingFont ?? null,
-                selectedAddons: item.selectedAddons ?? [],
-            }));
-
-            const res = await fetch("/api/checkout", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    customerData: {
-                        name: customerData.name,
-                        phone: customerData.phone,
-                        email: customerData.email || null,
-                        address: customerData.address,
-                        neighborhood: customerData.neighborhood || null,
-                        locality: customerData.locality || null,
-                    },
-                    items: checkoutItems,
-                }),
-            });
-
-            if (!res.ok) {
-                const error = await res.json();
-                throw new Error(error.error || "Error al procesar el pago");
-            }
-
-            const data = await res.json();
-
-            // Limpiar carrito
-            clearCart();
-
-            // Redirigir a selección de método de pago
-            const params = new URLSearchParams({
-                order_id: String(data.order_id),
-                token: data.access_token,
-                init_point: data.init_point,
-            });
-            router.push(`/checkout/payment-method?${params}`);
-
-        } catch (error) {
-            console.error("Error en checkout:", error);
-            toast.error(error instanceof Error ? error.message : "Error al procesar el pago");
-            setIsPaying(false);
-        }
-    };
-
-    const total = getCartTotal();
-
-    // Helper para formatear configuración del llavero (productId === 3)
-    function renderKeychainDetails(jsonString: string): string[] | null {
-        try {
-            const config = JSON.parse(jsonString);
-            const details: string[] = [];
-
-            if (config.base) {
-                const colorName = config.base.color === "black" ? "Negro" : "Plateado";
-                details.push(`Base ${colorName}${config.base.text ? `: "${config.base.text}"` : ""}`);
-            }
-            if (config.helmet) {
-                const colorName = config.helmet.color === "black" ? "Negro" : "Plateado";
-                details.push(`Casco ${colorName}${config.helmet.text ? `: "${config.helmet.text}"` : ""}`);
-            }
-            if (config.small) {
-                const colorName = config.small.color === "black" ? "Negro" : "Plateado";
-                details.push(`Placa ${colorName}${config.small.text ? `: "${config.small.text}"` : ""}`);
-            }
-            if (config.moto) {
-                const colorName = config.moto.color === "black" ? "Negro" : "Plateado";
-                details.push(`Moto ${colorName}`);
-            }
-            if (config.photoEngraving?.hasPhoto) {
-                details.push("Fotograbado: Sí");
-            }
-            if (config.vectorDesign?.name) {
-                details.push(`Diseño: ${config.vectorDesign.name}`);
-            }
-
-            return details.length > 0 ? details : null;
-        } catch {
-            // No es JSON válido, retornar null
-            return null;
-        }
+  const pagar = async () => {
+    if (!valido) {
+      setTocados(Object.fromEntries(Object.keys(reglas).map((k) => [k, true])));
+      return;
     }
+    setEnviando(true);
+    try {
+      const res = await fetch("/api/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customerData: {
+            name: datos.name.trim(),
+            phone: datos.phone.trim(),
+            email: datos.email.trim() || null,
+            address: datos.address.trim(),
+            neighborhood: datos.neighborhood.trim() || null,
+            locality: datos.locality.trim(),
+          },
+          items: items.map((i) => ({
+            productId: i.productId,
+            productVariantId: i.productVariantId ?? null,
+            quantity: i.quantity,
+            title: i.title,
+            personalizationFront: i.personalizationFront ?? null,
+            personalizationBack: i.personalizationBack ?? null,
+            engravingFont: i.engravingFont ?? null,
+            selectedAddons: i.selectedAddons ?? [],
+            photos: i.photos ?? [],
+          })),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.order_id || !data.access_token) throw new Error(data.error);
 
-    // Loading state
-    if (loading) {
-        return (
-            <div className="min-h-screen bg-[#E6C29A] flex items-center justify-center">
-                <div className="text-[#5E3A1E] text-lg">Cargando carrito...</div>
-            </div>
-        );
+      if (metodo === "mercadopago") {
+        const destino = new URL(data.init_point);
+        if (destino.protocol !== "https:" || !MERCADO_PAGO.test(destino.hostname)) throw new Error();
+        clearCart();
+        window.location.assign(destino.toString());
+      } else {
+        clearCart();
+        const q = new URLSearchParams({ order_id: String(data.order_id), token: data.access_token });
+        router.push(`/checkout/transfer?${q}`);
+      }
+    } catch {
+      toast("No pudimos crear tu pedido. Intenta de nuevo o escríbenos por WhatsApp.");
+      setEnviando(false);
     }
+  };
 
-    // Carrito vacío
-    if (items.length === 0) {
-        return (
-            <div className="min-h-screen bg-[#E6C29A] flex items-center justify-center px-4">
-                <div className="max-w-md w-full bg-[#F9E3C8] rounded-3xl shadow-2xl border border-[#B9804A]/30 p-8 text-center">
-                    <ShoppingBag className="w-16 h-16 text-[#B9804A] mx-auto mb-4" />
-                    <h1 className="text-2xl font-semibold text-[#5E3A1E] mb-2">
-                        Tu carrito está vacío
-                    </h1>
-                    <p className="text-sm text-[#6F4A2A] mb-6">
-                        Agrega algunos productos personalizados para comenzar
-                    </p>
-                    <Link
-                        href="/products"
-                        className="inline-flex items-center justify-center w-full py-3 rounded-full bg-[#5E3A1E] text-[#F9E3C8] font-medium hover:bg-[#4C2F18] transition"
-                    >
-                        Ver productos
-                    </Link>
-                </div>
-            </div>
-        );
-    }
+  if (!lista) return <div className="min-h-screen" />;
 
+  if (!items.length && !enviando) {
     return (
-        <div className="min-h-screen bg-[#E6C29A] py-8 px-4">
-            <div className="max-w-2xl mx-auto">
-                {/* Header */}
-                <div className="bg-[#F9E3C8] rounded-t-3xl shadow-lg border border-[#B9804A]/30 p-6">
-                    <div className="flex items-center justify-between">
-                        <h1 className="text-2xl font-bold text-[#5E3A1E]">
-                            {step === 1 ? "Mi Carrito" : "Datos de Envío"}
-                        </h1>
-                        <span className="text-sm text-[#7C5431]">
-                            {items.length} {items.length === 1 ? "producto" : "productos"}
-                        </span>
-                    </div>
-
-                    {/* Progress indicator */}
-                    <div className="flex items-center gap-2 mt-4">
-                        <div className={`flex-1 h-1 rounded-full ${step >= 1 ? "bg-[#5E3A1E]" : "bg-[#B9804A]/30"}`} />
-                        <div className={`flex-1 h-1 rounded-full ${step >= 2 ? "bg-[#5E3A1E]" : "bg-[#B9804A]/30"}`} />
-                    </div>
-                    <div className="flex justify-between text-xs text-[#7C5431] mt-1">
-                        <span>Carrito</span>
-                        <span>Datos de envío</span>
-                    </div>
-                </div>
-
-                {/* Content */}
-                <div className="bg-white border-x border-[#B9804A]/30">
-                    {step === 1 ? (
-                        /* Paso 1: Lista de productos */
-                        <div className="divide-y divide-[#E6C29A]">
-                            {items.map((item) => (
-                                <div key={item.id} className="p-4 flex gap-4">
-                                    {/* Imagen */}
-                                    <div className="relative w-20 h-20 flex-shrink-0 rounded-lg overflow-hidden bg-[#F9E3C8]">
-                                        <Image
-                                            src={imgUrl(item.productImage)}
-                                            alt={item.title}
-                                            fill
-                                            className="object-cover"
-                                        />
-                                    </div>
-
-                                    {/* Info */}
-                                    <div className="flex-1 min-w-0">
-                                        <h3 className="font-semibold text-[#5E3A1E] truncate">
-                                            {item.title}
-                                        </h3>
-                                        
-                                        {item.variantName && (
-                                            <p className="text-xs text-[#7C5431]">
-                                                Variante: {item.variantName}
-                                            </p>
-                                        )}
-
-                                        {/* Personalizaciones */}
-                                        {(item.personalizationFront || item.personalizationBack) && (
-                                            <div className="mt-1 text-xs text-[#6F4A2A] space-y-0.5">
-                                                {item.personalizationFront && item.productId !== 3 && (
-                                                    <p className="truncate">
-                                                        <span className="font-medium">Texto 1:</span> {item.personalizationFront}
-                                                    </p>
-                                                )}
-                                                {item.personalizationBack && (
-                                                    (() => {
-                                                        const keychainDetails = item.productId === 3
-                                                            ? renderKeychainDetails(item.personalizationBack)
-                                                            : null;
-
-                                                        if (keychainDetails) {
-                                                            return (
-                                                                <div className="space-y-0.5">
-                                                                    {keychainDetails.map((detail, idx) => (
-                                                                        <p key={idx}>• {detail}</p>
-                                                                    ))}
-                                                                </div>
-                                                            );
-                                                        }
-
-                                                        return (
-                                                            <p className="truncate">
-                                                                <span className="font-medium">Texto 2:</span> {item.personalizationBack}
-                                                            </p>
-                                                        );
-                                                    })()
-                                                )}
-                                            </div>
-                                        )}
-
-                                        {item.engravingFont && (
-                                            <p className="text-xs text-[#7C5431] mt-0.5">
-                                                Fuente: {item.engravingFont}
-                                            </p>
-                                        )}
-
-                                        <p className="text-sm font-semibold text-[#5E3A1E] mt-2">
-                                            {formatCOP(item.unitPrice)} × {item.quantity}
-                                        </p>
-                                    </div>
-
-                                    {/* Precio y eliminar */}
-                                    <div className="flex flex-col items-end justify-between">
-                                        <p className="font-bold text-[#5E3A1E]">
-                                            {formatCOP(item.unitPrice * item.quantity)}
-                                        </p>
-                                        <button
-                                            onClick={() => handleRemove(item.id)}
-                                            className="p-2 text-red-500 hover:bg-red-50 rounded-full transition"
-                                            aria-label="Eliminar producto"
-                                        >
-                                            <Trash2 className="w-4 h-4" />
-                                        </button>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    ) : (
-                        /* Paso 2: Datos de envío */
-                        <div className="p-6">
-                            <CustomerForm data={customerData} onChange={setCustomerData} />
-
-                            {/* Resumen del pedido */}
-                            <div className="mt-6 p-4 bg-[#F9E3C8]/50 rounded-xl">
-                                <h3 className="font-semibold text-[#5E3A1E] mb-2">Resumen del pedido</h3>
-                                <div className="space-y-1 text-sm text-[#6F4A2A]">
-                                    {items.map((item) => (
-                                        <div key={item.id} className="flex justify-between">
-                                            <span className="truncate flex-1 mr-2">
-                                                {item.title} × {item.quantity}
-                                            </span>
-                                            <span className="font-medium">
-                                                {formatCOP(item.unitPrice * item.quantity)}
-                                            </span>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                        </div>
-                    )}
-                </div>
-
-                {/* Footer con total y botones */}
-                <div className="bg-[#F9E3C8] rounded-b-3xl shadow-lg border border-[#B9804A]/30 p-6">
-                    {/* Total */}
-                    <div className="flex justify-between items-center mb-4">
-                        <span className="text-lg font-semibold text-[#5E3A1E]">Total</span>
-                        <span className="text-2xl font-bold text-[#5E3A1E]">
-                            {formatCOP(total)}
-                        </span>
-                    </div>
-
-                    {/* Botones */}
-                    <div className="flex gap-3">
-                        {step === 1 ? (
-                            <>
-                                <Link
-                                    href="/products"
-                                    className="flex-1 flex items-center justify-center gap-2 py-3 rounded-full border-2 border-[#5E3A1E] text-[#5E3A1E] font-medium hover:bg-[#5E3A1E]/10 transition"
-                                >
-                                    <ArrowLeft className="w-4 h-4" />
-                                    Seguir comprando
-                                </Link>
-                                <button
-                                    onClick={() => setStep(2)}
-                                    className="flex-1 flex items-center justify-center gap-2 py-3 rounded-full bg-[#5E3A1E] text-[#F9E3C8] font-medium hover:bg-[#4C2F18] transition"
-                                >
-                                    Continuar
-                                    <ArrowRight className="w-4 h-4" />
-                                </button>
-                            </>
-                        ) : (
-                            <>
-                                <button
-                                    onClick={() => setStep(1)}
-                                    className="flex-1 flex items-center justify-center gap-2 py-3 rounded-full border-2 border-[#5E3A1E] text-[#5E3A1E] font-medium hover:bg-[#5E3A1E]/10 transition"
-                                >
-                                    <ArrowLeft className="w-4 h-4" />
-                                    Volver
-                                </button>
-                                <button
-                                    onClick={handleCheckout}
-                                    disabled={!isCustomerFormValid || isPaying}
-                                    className="flex-1 flex items-center justify-center gap-2 py-3 rounded-full bg-[#5E3A1E] text-[#F9E3C8] font-medium hover:bg-[#4C2F18] transition disabled:opacity-50 disabled:cursor-not-allowed"
-                                >
-                                    {isPaying ? "Procesando..." : "Confirmar y pagar"}
-                                    {!isPaying && <ArrowRight className="w-4 h-4" />}
-                                </button>
-                            </>
-                        )}
-                    </div>
-                </div>
-            </div>
-        </div>
+      <div className="mx-auto max-w-[560px] px-5 pt-40 pb-32 text-center">
+        <h1 className="text-headline md:text-display">Tu bolsa está vacía.</h1>
+        <p className="mt-4 text-body-lg text-tinta-2">Elige una pieza y personalízala para empezar.</p>
+        <BotonEnlace href="/coleccion" className="mt-8">
+          Ver la colección
+        </BotonEnlace>
+      </div>
     );
+  }
+
+  return (
+    <div className="mx-auto grid max-w-[1200px] gap-12 px-5 pt-28 pb-24 md:grid-cols-[1.2fr_1fr] md:gap-16 md:px-8 md:pt-36">
+      <div>
+        <Revelar>
+          <h1 className="text-display md:text-hero">Pagar.</h1>
+        </Revelar>
+
+        <Revelar escalon={1} como="section" className="mt-12">
+          <h2 className="text-title">
+            Entrega. <span className="text-tinta-3">¿A dónde la enviamos?</span>
+          </h2>
+          <p className="mt-2 text-caption text-tinta-3">No necesitas crear una cuenta.</p>
+          <div className="mt-6 grid gap-4 sm:grid-cols-2">
+            <Campo etiqueta="Nombre completo" autoComplete="name" {...campo("name")} className="sm:col-span-2" />
+            <Campo etiqueta="Celular" type="tel" inputMode="tel" autoComplete="tel" {...campo("phone")} />
+            <Campo etiqueta="Correo" opcional type="email" autoComplete="email" {...campo("email")} />
+            <Campo etiqueta="Dirección" autoComplete="street-address" {...campo("address")} className="sm:col-span-2" />
+            <Campo etiqueta="Barrio" opcional {...campo("neighborhood")} />
+            <Campo etiqueta="Ciudad o localidad" autoComplete="address-level2" {...campo("locality")} />
+          </div>
+        </Revelar>
+
+        <Revelar escalon={2} como="section" className="mt-14 border-t border-neutro-borde pt-10">
+          <h2 className="text-title">
+            Pago. <span className="text-tinta-3">¿Cómo prefieres pagar?</span>
+          </h2>
+          <div className="mt-6 grid gap-3" role="radiogroup">
+            <OpcionPago
+              activa={metodo === "mercadopago"}
+              onClick={() => setMetodo("mercadopago")}
+              titulo="Mercado Pago"
+              detalle="Tarjeta, PSE y otros medios. Pagas en el sitio seguro de Mercado Pago."
+            />
+            <OpcionPago
+              activa={metodo === "transferencia"}
+              onClick={() => setMetodo("transferencia")}
+              titulo="Transferencia"
+              detalle="Nequi o Daviplata. Nos envías el comprobante por WhatsApp."
+            />
+          </div>
+        </Revelar>
+      </div>
+
+      {/* Summary: fixed beside the form, like the piece beside the questions. */}
+      <aside className="md:sticky md:top-24 md:self-start">
+        <Revelar escalon={1} className="rounded-xl bg-lino p-6 md:p-8">
+          <h2 className="text-title">Tu pedido.</h2>
+          <ul className="mt-6 space-y-5">
+            {items.map((i) => (
+              <li key={i.id} className="flex gap-4">
+                <div className="relative size-16 shrink-0 overflow-hidden rounded-md bg-porcelana">
+                  {i.productImage && (
+                    <Image src={i.productImage} alt="" fill sizes="64px" className="object-contain p-1 mix-blend-multiply" />
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex justify-between gap-3">
+                    <p className="truncate font-medium">
+                      {i.title}
+                      {i.quantity > 1 && <span className="text-tinta-3"> × {i.quantity}</span>}
+                    </p>
+                    <p className="tabular-nums">{precio(i.unitPrice * i.quantity)}</p>
+                  </div>
+                  <p className="line-clamp-2 text-caption text-tinta-3">{resumen(i)}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-6 flex justify-between border-t border-neutro-fuerte pt-5 text-body-lg">
+            <span>Total</span>
+            <Precio valor={total} />
+          </div>
+          <Boton onClick={pagar} disabled={enviando} className="mt-6 w-full">
+            {enviando
+              ? "Creando tu pedido…"
+              : metodo === "mercadopago"
+                ? `Pagar ${precio(total)}`
+                : "Continuar a la transferencia"}
+          </Boton>
+          <p className="mt-4 text-center text-caption text-tinta-3">
+            {metodo === "mercadopago"
+              ? "Te llevamos a Mercado Pago para pagar de forma segura."
+              : "Te mostramos los datos para transferir."}
+          </p>
+        </Revelar>
+      </aside>
+    </div>
+  );
+}
+
+function Campo({
+  etiqueta,
+  opcional,
+  error,
+  className,
+  ...props
+}: ComponentProps<"input"> & { etiqueta: string; opcional?: boolean; error?: string | null }) {
+  const id = `entrega-${etiqueta.toLowerCase().replace(/\s+/g, "-")}`;
+  return (
+    <div className={className}>
+      <label htmlFor={id} className="mb-2 flex justify-between text-label text-tinta-2">
+        {etiqueta}
+        {opcional && <span className="font-normal text-tinta-3">Opcional</span>}
+      </label>
+      <input
+        id={id}
+        aria-invalid={!!error || undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
+        className={cn(
+          "w-full rounded-md bg-blanco px-4 py-3.5 text-body-lg outline-none transition-shadow duration-(--duracion-rapida)",
+          error
+            ? "shadow-[inset_0_0_0_1.5px_var(--error)]"
+            : "shadow-[inset_0_0_0_1px_var(--neutro-fuerte)] focus:shadow-[inset_0_0_0_1.5px_var(--tinta)]",
+        )}
+        {...props}
+      />
+      {error && (
+        <p id={`${id}-error`} className="mt-1.5 animate-[revelar_var(--duracion-base)_var(--ease-entrar)_both] text-caption text-error">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function OpcionPago({
+  activa,
+  onClick,
+  titulo,
+  detalle,
+}: {
+  activa: boolean;
+  onClick: () => void;
+  titulo: string;
+  detalle: string;
+}) {
+  return (
+    <button
+      role="radio"
+      aria-checked={activa}
+      onClick={onClick}
+      className={cn(
+        "flex items-start gap-4 rounded-lg bg-blanco p-5 text-left transition-[box-shadow,transform] duration-(--duracion-rapida) ease-(--ease-entrar) active:scale-[0.99]",
+        activa
+          ? "shadow-[inset_0_0_0_1.5px_var(--tinta)]"
+          : "shadow-[inset_0_0_0_1px_var(--neutro-borde)] hover:shadow-[inset_0_0_0_1px_var(--neutro-fuerte)]",
+      )}
+    >
+      <span
+        className={cn(
+          "mt-0.5 grid size-5 shrink-0 place-items-center rounded-full shadow-[inset_0_0_0_1.5px_var(--neutro-fuerte)] transition-shadow duration-(--duracion-rapida)",
+          activa && "shadow-[inset_0_0_0_6px_var(--tinta)]",
+        )}
+      />
+      <span>
+        <span className="block text-body-lg font-medium">{titulo}</span>
+        <span className="mt-1 block text-caption text-tinta-2">{detalle}</span>
+      </span>
+    </button>
+  );
 }

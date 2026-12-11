@@ -1,498 +1,168 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
-import { Suspense, useEffect, useState } from "react";
-import { useSearchParams, useParams } from "next/navigation";
-import { Package, Truck, CheckCircle, Clock, CreditCard, XCircle, Hammer } from "lucide-react";
+import { Suspense } from "react";
+import { useParams, useSearchParams } from "next/navigation";
+import { SOCIAL_LINKS } from "@/lib/constants";
+import { imagenDe, piezaPorId, precio } from "@/lib/piezas";
+import { cn } from "@/lib/utils";
+import { BotonEnlace } from "@/components/sistema/boton";
+import { Revelar } from "@/components/sistema/movimiento";
+import { FilaFicha, Ficha, PantallaPedido, referencia, usePedido, VolverATienda } from "@/components/sistema/pedido";
 
-// Tipos
-interface OrderItem {
-    id: number;
-    product_id: number;
-    quantity: number;
-    unit_price: number;
-    line_total: number;
-    personalization_front?: string | null;
-    personalization_back?: string | null;
-    engraving_font?: string | null;
-    products?: {
-        id: number;
-        title: string;
-        description?: string | null;
-    } | null;
-    photos?: {
-        order_item_id: number;
-        storage_path: string;
-        public_url: string | null;
-        position: number;
-    }[];
-}
-
-interface Customer {
-    id: number;
-    name: string;
-    phone: string;
-    email: string;
-    address: string;
-    neighborhood?: string | null;
-    locality: string;
-}
-
-interface Order {
-    id: number;
-    status: string;
-    total_amount: number;
-    currency: string;
-    created_at: string;
-    tracking_number?: string | null;
-}
-
-// Configuración de estados
-const ORDER_STATUSES = {
-    PENDING_PAYMENT: {
-        label: "Pendiente de pago",
-        icon: CreditCard,
-        color: "text-yellow-600",
-        bgColor: "bg-yellow-100",
-        step: -1,
-        hideTimeline: false,
-    },
-    PENDING_TRANSFER: {
-        label: "Esperando transferencia",
-        icon: Clock,
-        color: "text-yellow-600",
-        bgColor: "bg-yellow-100",
-        step: -1,
-        hideTimeline: false,
-    },
-    PAID: {
-        label: "Pagado",
-        icon: CheckCircle,
-        color: "text-green-600",
-        bgColor: "bg-green-100",
-        step: 0,
-        hideTimeline: false,
-    },
-    IN_PRODUCTION: {
-        label: "En produccion",
-        icon: Hammer,
-        color: "text-blue-600",
-        bgColor: "bg-blue-100",
-        step: 1,
-        hideTimeline: false,
-    },
-    SHIPPED: {
-        label: "Enviado",
-        icon: Truck,
-        color: "text-purple-600",
-        bgColor: "bg-purple-100",
-        step: 2,
-        hideTimeline: false,
-    },
-    DELIVERED: {
-        label: "Entregado",
-        icon: Package,
-        color: "text-green-700",
-        bgColor: "bg-green-200",
-        step: 3,
-        hideTimeline: false,
-    },
-    CANCELLED: {
-        label: "Cancelado",
-        icon: XCircle,
-        color: "text-red-600",
-        bgColor: "bg-red-100",
-        step: -1,
-        hideTimeline: true,
-    },
-    PAYMENT_REJECTED: {
-        label: "Pago rechazado",
-        icon: XCircle,
-        color: "text-red-600",
-        bgColor: "bg-red-100",
-        step: -1,
-        hideTimeline: true,
-    },
+/* What each status means to the customer, and how far along the four steps it is. */
+const ESTADOS: Record<string, { titulo: string; texto: string; paso: number }> = {
+  PENDING_PAYMENT: { titulo: "Esperando tu pago.", texto: "Cuando se confirme el pago empezamos a preparar tu pieza.", paso: -1 },
+  PENDING_TRANSFER: { titulo: "Revisando tu transferencia.", texto: "Te confirmamos por WhatsApp apenas veamos el comprobante.", paso: -1 },
+  PAID: { titulo: "Pago confirmado.", texto: "Tu pieza entra a producción en breve.", paso: 0 },
+  IN_PRODUCTION: { titulo: "Estamos grabando tu pieza.", texto: "Te avisamos cuando salga hacia tu casa.", paso: 1 },
+  SHIPPED: { titulo: "Va en camino.", texto: "Tu pieza ya salió. Pronto llega a tu puerta.", paso: 2 },
+  DELIVERED: { titulo: "Entregada.", texto: "Esperamos que la disfrutes mucho.", paso: 3 },
+  CANCELLED: { titulo: "Pedido cancelado.", texto: "Si crees que es un error, escríbenos por WhatsApp.", paso: -2 },
+  PAYMENT_REJECTED: { titulo: "El pago fue rechazado.", texto: "Puedes intentarlo de nuevo o escribirnos por WhatsApp.", paso: -2 },
 };
 
-type OrderStatusKey = keyof typeof ORDER_STATUSES;
+const PASOS = ["Pagado", "Grabando", "Enviado", "Entregado"];
 
-// Timeline steps
-const TIMELINE_STEPS = [
-    { label: "Pago confirmado", icon: CreditCard },
-    { label: "En produccion", icon: Hammer },
-    { label: "Enviado", icon: Truck },
-    { label: "Entregado", icon: Package },
-];
+function Seguimiento() {
+  const { id } = useParams<{ id: string }>();
+  const token = useSearchParams().get("token");
+  const { pedido, items, cliente, estado } = usePedido(id, token);
 
-function OrderTimeline({ currentStep }: { currentStep: number }) {
-    // No mostrar timeline para estados cancelados/rechazados (step === -1 y es error)
-    // Pero sí mostrar para pendientes de pago (step === -1 pero es pendiente)
-    
+  if (estado === "cargando") return <PantallaPedido titulo="Un momento." />;
+  if (estado === "error" || !pedido)
     return (
-        <div className="py-6">
-            <div className="flex items-center justify-between relative">
-                {/* Linea de fondo */}
-                <div className="absolute left-0 right-0 top-1/2 h-1 bg-gray-200 -translate-y-1/2 z-0" />
-                {/* Linea de progreso */}
-                <div
-                    className="absolute left-0 top-1/2 h-1 bg-[#5E3A1E] -translate-y-1/2 z-0 transition-all duration-500"
-                    style={{ width: currentStep >= 0 ? `${(currentStep / (TIMELINE_STEPS.length - 1)) * 100}%` : "0%" }}
-                />
+      <PantallaPedido titulo="No encontramos tu pedido." acciones={<VolverATienda />}>
+        Revisa que el enlace esté completo o escríbenos por WhatsApp.
+      </PantallaPedido>
+    );
 
-                {TIMELINE_STEPS.map((step, index) => {
-                    const isCompleted = index <= currentStep;
-                    const isCurrent = index === currentStep;
-                    const Icon = step.icon;
+  const e = ESTADOS[pedido.status] ?? ESTADOS.PENDING_PAYMENT;
+  const primera = items[0] && piezaPorId(items[0].product_id);
 
-                    return (
-                        <div key={step.label} className="flex flex-col items-center z-10">
-                            <div
-                                className={`w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 ${
-                                    isCompleted
-                                        ? "bg-[#5E3A1E] text-white"
-                                        : "bg-gray-200 text-gray-400"
-                                } ${isCurrent ? "ring-4 ring-[#B9804A]/30" : ""}`}
-                            >
-                                <Icon className="w-5 h-5" />
-                            </div>
-                            <span
-                                className={`mt-2 text-xs font-medium text-center max-w-[80px] ${
-                                    isCompleted ? "text-[#5E3A1E]" : "text-gray-400"
-                                }`}
-                            >
-                                {step.label}
-                            </span>
-                        </div>
-                    );
-                })}
-            </div>
+  return (
+    <div className="mx-auto max-w-[880px] px-5 pt-32 pb-24 md:pt-40">
+      <Revelar className="grid items-center gap-8 md:grid-cols-[1fr_220px]">
+        <div>
+          <p className="text-caption text-tinta-3">
+            Pedido {referencia(pedido.id)}
+            {pedido.created_at &&
+              ` · ${new Date(pedido.created_at).toLocaleDateString("es-CO", { day: "numeric", month: "long" })}`}
+          </p>
+          <h1 className="mt-1 text-headline md:text-display">{e.titulo}</h1>
+          <p className="mt-4 text-body-lg text-tinta-2">{e.texto}</p>
+          {pedido.tracking_number && (
+            <p className="mt-3 text-body text-tinta">Guía de envío: {pedido.tracking_number}</p>
+          )}
         </div>
-    );
-}
+        {primera && (
+          <div className="relative aspect-square overflow-hidden rounded-xl bg-lino">
+            <Image src={imagenDe(primera) ?? ""} alt={primera.nombre} fill sizes="220px" className="object-contain p-[12%] mix-blend-multiply" />
+          </div>
+        )}
+      </Revelar>
 
-function formatCOP(amount: number): string {
-    return new Intl.NumberFormat("es-CO", {
-        style: "currency",
-        currency: "COP",
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 0,
-    }).format(amount);
-}
-
-function formatDate(dateString: string): string {
-    return new Date(dateString).toLocaleDateString("es-CO", {
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-    });
-}
-
-function MiPedidoContent() {
-    const params = useParams();
-    const searchParams = useSearchParams();
-    const orderId = params.id as string;
-    const token = searchParams.get("token");
-
-    const [order, setOrder] = useState<Order | null>(null);
-    const [items, setItems] = useState<OrderItem[]>([]);
-    const [customer, setCustomer] = useState<Customer | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
-
-    useEffect(() => {
-        if (!orderId || !token) {
-            setError("Enlace invalido. Verifica que el enlace sea correcto.");
-            setLoading(false);
-            return;
-        }
-
-        const fetchOrder = async () => {
-            try {
-                const res = await fetch(`/api/orders/${orderId}?token=${token}`);
-                if (!res.ok) {
-                    if (res.status === 404) {
-                        setError("Pedido no encontrado o enlace invalido.");
-                    } else {
-                        setError("Error al cargar el pedido. Intenta de nuevo.");
-                    }
-                    setLoading(false);
-                    return;
-                }
-
-                const data = await res.json();
-                setOrder(data.order);
-                setItems(data.items || []);
-                setCustomer(data.customer);
-                setLoading(false);
-            } catch (err) {
-                console.error("Error fetching order:", err);
-                setError("Error de conexion. Intenta de nuevo.");
-                setLoading(false);
-            }
-        };
-
-        fetchOrder();
-
-        // Polling cada 30 segundos para actualizar el estado
-        const interval = setInterval(fetchOrder, 30000);
-        return () => clearInterval(interval);
-    }, [orderId, token]);
-
-    // Loading state
-    if (loading) {
-        return (
-            <main className="min-h-screen flex items-center justify-center bg-[#E6C29A] px-4">
-                <div className="max-w-lg w-full bg-[#F9E3C8] rounded-3xl shadow-2xl border border-[#B9804A]/30 p-8 text-center">
-                    <div className="flex justify-center mb-4">
-                        <div className="relative w-20 h-20">
-                            <Image
-                                src="/images/vibrancy-logo.png"
-                                alt="Vibrancy Accesorios"
-                                fill
-                                className="object-contain"
-                            />
-                        </div>
-                    </div>
-                    <div className="animate-pulse">
-                        <div className="h-6 bg-[#E6C29A] rounded w-3/4 mx-auto mb-4" />
-                        <div className="h-4 bg-[#E6C29A] rounded w-1/2 mx-auto" />
-                    </div>
-                    <p className="text-sm text-[#6F4A2A] mt-4">Cargando tu pedido...</p>
-                </div>
-            </main>
-        );
-    }
-
-    // Error state
-    if (error || !order) {
-        return (
-            <main className="min-h-screen flex items-center justify-center bg-[#E6C29A] px-4">
-                <div className="max-w-lg w-full bg-[#F9E3C8] rounded-3xl shadow-2xl border border-[#B9804A]/30 p-8 text-center">
-                    <div className="flex justify-center mb-4">
-                        <div className="relative w-20 h-20">
-                            <Image
-                                src="/images/vibrancy-logo.png"
-                                alt="Vibrancy Accesorios"
-                                fill
-                                className="object-contain"
-                            />
-                        </div>
-                    </div>
-                    <XCircle className="w-16 h-16 text-red-500 mx-auto mb-4" />
-                    <h1 className="text-xl font-semibold text-[#5E3A1E] mb-2">
-                        No pudimos encontrar tu pedido
-                    </h1>
-                    <p className="text-sm text-[#6F4A2A] mb-6">
-                        {error || "El enlace puede ser invalido o haber expirado."}
-                    </p>
-                    <Link
-                        href="/products"
-                        className="inline-flex items-center justify-center w-full py-2.5 rounded-full bg-[#5E3A1E] text-[#F9E3C8] text-sm font-medium hover:bg-[#4C2F18] transition"
-                    >
-                        Ir a la tienda
-                    </Link>
-                </div>
-            </main>
-        );
-    }
-
-    const statusConfig = ORDER_STATUSES[order.status as OrderStatusKey] || ORDER_STATUSES.PENDING_PAYMENT;
-    const StatusIcon = statusConfig.icon;
-
-    return (
-        <main className="min-h-screen bg-[#E6C29A] px-4 py-8">
-            <div className="max-w-2xl mx-auto">
-                {/* Header */}
-                <div className="bg-[#F9E3C8] rounded-t-3xl shadow-lg border border-[#B9804A]/30 p-6 text-center">
-                    <div className="flex justify-center mb-4">
-                        <div className="relative w-16 h-16">
-                            <Image
-                                src="/images/vibrancy-logo.png"
-                                alt="Vibrancy Accesorios"
-                                fill
-                                className="object-contain"
-                            />
-                        </div>
-                    </div>
-                    <h1 className="text-2xl font-bold text-[#5E3A1E]">
-                        Pedido #{order.id}
-                    </h1>
-                    <p className="text-sm text-[#7C5431] mt-1">
-                        {formatDate(order.created_at)}
-                    </p>
-                </div>
-
-                {/* Status Badge */}
-                <div className="bg-white border-x border-[#B9804A]/30 p-6">
-                    <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-full ${statusConfig.bgColor}`}>
-                        <StatusIcon className={`w-5 h-5 ${statusConfig.color}`} />
-                        <span className={`font-semibold ${statusConfig.color}`}>
-                            {statusConfig.label}
-                        </span>
-                    </div>
-
-                    {/* Timeline */}
-                    {!statusConfig.hideTimeline && (
-                        <OrderTimeline currentStep={statusConfig.step} />
-                    )}
-
-                    {/* Tracking Number */}
-                    {order.tracking_number && (
-                        <div className="mt-4 p-4 bg-purple-50 rounded-xl border border-purple-200">
-                            <p className="text-sm text-purple-800">
-                                <strong>Numero de guia:</strong> {order.tracking_number}
-                            </p>
-                        </div>
-                    )}
-                </div>
-
-                {/* Products */}
-                <div className="bg-white border-x border-[#B9804A]/30 px-6 pb-6">
-                    <h2 className="text-lg font-semibold text-[#5E3A1E] mb-4">
-                        Productos
-                    </h2>
-                    <div className="space-y-4">
-                        {items.map((item) => (
-                            <div
-                                key={item.id}
-                                className="flex gap-4 p-4 bg-[#F9E3C8]/50 rounded-xl"
-                            >
-                                <div className="flex-1">
-                                    <h3 className="font-medium text-[#5E3A1E]">
-                                        {item.products?.title || `Producto #${item.product_id}`}
-                                    </h3>
-                                    <p className="text-sm text-[#7C5431]">
-                                        Cantidad: {item.quantity} x {formatCOP(item.unit_price)}
-                                    </p>
-
-                                    {/* Personalizaciones */}
-                                    {(item.personalization_front || item.personalization_back) && (
-                                        <div className="mt-2 text-xs text-[#6F4A2A] space-y-1">
-                                            {item.personalization_front && (
-                                                <p>
-                                                    <span className="font-medium">Anverso:</span>{" "}
-                                                    {item.personalization_front}
-                                                </p>
-                                            )}
-                                            {item.personalization_back && (
-                                                <p>
-                                                    <span className="font-medium">Reverso:</span>{" "}
-                                                    {item.personalization_back}
-                                                </p>
-                                            )}
-                                            {item.engraving_font && (
-                                                <p>
-                                                    <span className="font-medium">Fuente:</span>{" "}
-                                                    {item.engraving_font}
-                                                </p>
-                                            )}
-                                        </div>
-                                    )}
-                                </div>
-                                <div className="text-right">
-                                    <p className="font-semibold text-[#5E3A1E]">
-                                        {formatCOP(item.line_total)}
-                                    </p>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-
-                    {/* Total */}
-                    <div className="mt-6 pt-4 border-t border-[#B9804A]/30">
-                        <div className="flex justify-between items-center">
-                            <span className="text-lg font-semibold text-[#5E3A1E]">Total</span>
-                            <span className="text-xl font-bold text-[#5E3A1E]">
-                                {formatCOP(order.total_amount)}
-                            </span>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Shipping Info */}
-                {customer && (
-                    <div className="bg-white border-x border-[#B9804A]/30 px-6 pb-6">
-                        <h2 className="text-lg font-semibold text-[#5E3A1E] mb-4">
-                            Datos de envio
-                        </h2>
-                        <div className="p-4 bg-[#F9E3C8]/50 rounded-xl text-sm text-[#6F4A2A] space-y-2">
-                            <p>
-                                <strong>Nombre:</strong> {customer.name}
-                            </p>
-                            <p>
-                                <strong>Telefono:</strong> {customer.phone}
-                            </p>
-                            <p>
-                                <strong>Email:</strong> {customer.email}
-                            </p>
-                            <p>
-                                <strong>Direccion:</strong> {customer.address}
-                                {customer.neighborhood && `, ${customer.neighborhood}`}
-                            </p>
-                            <p>
-                                <strong>Ciudad:</strong> {customer.locality}
-                            </p>
-                        </div>
-                    </div>
+      {e.paso > -2 && (
+        <Revelar escalon={1} className="mt-14">
+          <div className="relative h-px bg-neutro-fuerte">
+            <div
+              className="absolute inset-y-0 left-0 w-full origin-left bg-tinta transition-transform duration-(--duracion-escena) ease-(--ease-entrar)"
+              style={{ transform: `scaleX(${Math.max(0, e.paso) / (PASOS.length - 1)})` }}
+            />
+          </div>
+          <ol className="mt-4 grid grid-cols-4 text-caption">
+            {PASOS.map((p, i) => (
+              <li
+                key={p}
+                className={cn(
+                  "relative pt-2 transition-colors duration-(--duracion-lenta)",
+                  i <= e.paso ? "text-tinta" : "text-tinta-3",
+                  i === PASOS.length - 1 && "text-right",
+                  i > 0 && i < PASOS.length - 1 && "text-center",
                 )}
+              >
+                <span
+                  className={cn(
+                    "absolute -top-[21px] size-2.5 rounded-full ring-4 ring-porcelana",
+                    i <= e.paso ? "bg-tinta" : "bg-neutro-fuerte",
+                    i === 0 && "left-0",
+                    i === PASOS.length - 1 && "right-0",
+                    i > 0 && i < PASOS.length - 1 && "left-1/2 -translate-x-1/2",
+                  )}
+                />
+                {p}
+              </li>
+            ))}
+          </ol>
+        </Revelar>
+      )}
 
-                {/* Footer */}
-                <div className="bg-[#5E3A1E] rounded-b-3xl p-6 text-center">
-                    <p className="text-[#F9E3C8] text-sm mb-4">
-                        ¿Tienes alguna pregunta sobre tu pedido?
-                    </p>
-                    <a
-                        href="https://wa.me/573001234567"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center justify-center px-6 py-2.5 rounded-full bg-[#F9E3C8] text-[#5E3A1E] text-sm font-medium hover:bg-white transition"
-                    >
-                        Escribenos por WhatsApp
-                    </a>
-                    <div className="mt-4">
-                        <Link
-                            href="/products"
-                            className="text-[#B9804A] text-sm hover:text-[#F9E3C8] transition"
-                        >
-                            Volver a la tienda
-                        </Link>
+      <Revelar escalon={2} className="mt-16 grid gap-10 md:grid-cols-2">
+        <section>
+          <h2 className="mb-4 text-title">Tus piezas.</h2>
+          <Ficha>
+            {items.map((it) => {
+              const pz = piezaPorId(it.product_id);
+              return (
+                <div key={it.id} className="flex gap-4 py-4">
+                  <div className="relative size-14 shrink-0 overflow-hidden rounded-md bg-lino">
+                    {pz && <Image src={imagenDe(pz) ?? ""} alt="" fill sizes="56px" className="object-contain p-1 mix-blend-multiply" />}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex justify-between gap-3">
+                      <p className="truncate">
+                        {pz?.nombre ?? it.products?.title}
+                        {it.quantity > 1 && <span className="text-tinta-3"> × {it.quantity}</span>}
+                      </p>
+                      <p className="tabular-nums">{precio(it.unit_price * it.quantity)}</p>
                     </div>
+                    {it.personalization_front && it.product_id !== 3 && (
+                      <p className="truncate text-caption text-tinta-3">“{it.personalization_front}”</p>
+                    )}
+                    {!!it.photos?.length && (
+                      <p className="text-caption text-tinta-3">
+                        {it.photos.length} {it.photos.length === 1 ? "foto" : "fotos"}
+                      </p>
+                    )}
+                  </div>
                 </div>
-            </div>
-        </main>
-    );
+              );
+            })}
+            <FilaFicha k="Total" v={precio(pedido.total_amount)} />
+          </Ficha>
+        </section>
+        {cliente && (
+          <section>
+            <h2 className="mb-4 text-title">Entrega.</h2>
+            <Ficha>
+              <div className="py-4 text-body">
+                <p>{cliente.name}</p>
+                <p className="text-tinta-2">
+                  {cliente.address}
+                  {cliente.neighborhood && `, ${cliente.neighborhood}`}
+                </p>
+                <p className="text-tinta-2">{cliente.locality}</p>
+                <p className="mt-2 text-tinta-3">{cliente.phone}</p>
+              </div>
+            </Ficha>
+          </section>
+        )}
+      </Revelar>
+
+      <Revelar escalon={3} className="mt-14 flex flex-wrap items-center gap-4">
+        <BotonEnlace href={SOCIAL_LINKS.WHATSAPP} variante="secundario" target="_blank" rel="noopener noreferrer">
+          ¿Dudas? Escríbenos
+        </BotonEnlace>
+        <VolverATienda />
+      </Revelar>
+    </div>
+  );
 }
 
-function LoadingFallback() {
-    return (
-        <main className="min-h-screen flex items-center justify-center bg-[#E6C29A] px-4">
-            <div className="max-w-lg w-full bg-[#F9E3C8] rounded-3xl shadow-2xl border border-[#B9804A]/30 p-8 text-center">
-                <div className="flex justify-center mb-4">
-                    <div className="relative w-20 h-20">
-                        <Image
-                            src="/images/vibrancy-logo.png"
-                            alt="Vibrancy Accesorios"
-                            fill
-                            className="object-contain"
-                        />
-                    </div>
-                </div>
-                <h1 className="text-2xl font-semibold text-[#5E3A1E] mb-2">
-                    Cargando...
-                </h1>
-            </div>
-        </main>
-    );
-}
-
-export default function MiPedidoPage() {
-    return (
-        <Suspense fallback={<LoadingFallback />}>
-            <MiPedidoContent />
-        </Suspense>
-    );
+export default function Pagina() {
+  return (
+    <Suspense fallback={<PantallaPedido titulo="Un momento." />}>
+      <Seguimiento />
+    </Suspense>
+  );
 }

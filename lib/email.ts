@@ -1,6 +1,12 @@
 import { Resend } from "resend";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+// Created on first send, not at import: a missing key must not break the build (it did on
+// feature/cart's Vercel deploy), only the email itself.
+let cliente: Resend | null = null;
+function resend() {
+    if (!process.env.RESEND_API_KEY) throw new Error("Falta RESEND_API_KEY");
+    return (cliente ??= new Resend(process.env.RESEND_API_KEY));
+}
 
 // URL pública del logo en Supabase Storage
 const LOGO_URL = "https://gjkmnrzeezoccbyqqeho.supabase.co/storage/v1/object/public/vibrancy-logo/vibrancy-logo.png";
@@ -46,7 +52,7 @@ export async function sendOrderConfirmationEmail(data: OrderConfirmationEmailDat
         )
         .join("");
 
-    const { data: result, error } = await resend.emails.send({
+    const { data: result, error } = await resend().emails.send({
         from: "Vibrancy Accesorios <onboarding@resend.dev>",
         to: [to],
         subject: `¡Gracias por tu compra! - Orden #${orderId}`,
@@ -210,7 +216,7 @@ export async function sendOrderStatusUpdateEmail(data: OrderStatusUpdateEmailDat
     `
         : "";
 
-    const { data: result, error } = await resend.emails.send({
+    const { data: result, error } = await resend().emails.send({
         from: "Vibrancy Accesorios <onboarding@resend.dev>",
         to: [to],
         subject: `${statusInfo.emoji} ${statusInfo.title} - Orden #${orderId}`,

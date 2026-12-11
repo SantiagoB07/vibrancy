@@ -1,0 +1,115 @@
+# Diseño de Vibrancy
+
+Cómo se ve y se siente Vibrancy, y cómo se piensa una pantalla antes de construirla. Los valores
+viven en `design/tokens.css`; este documento dice cuándo usarlos.
+
+## Diseño de features
+
+- **Feature, no parche.** Una feature resuelve un problema concreto de la clienta y además encaja
+  en sus bordes con lo que ya existe y con lo que viene: se ve, se siente y se comporta como el
+  resto de la tienda. Resolver solo el caso puntual (diseño táctico) es necesario, pero no es el
+  diseño completo.
+- **Primitivas primero.** Antes de construir, se busca la pieza básica que otras features pueden
+  componer sin cambiarla (un personalizador, una tarjeta de producto, un movimiento). La feature
+  es una composición de primitivas; si no alcanza, se discute la primitiva que falta antes de
+  inventar una excepción.
+- **Probar contra todos los casos.** Una primitiva se prueba contra las features conocidas
+  (inicio, catálogo, producto, personalizador, bolsa, checkout, seguimiento del pedido) y contra
+  una que nadie ha pedido todavía. La tabla muestra si sirve a más de un caso.
+- **Coherencia al crecer.** Cada adición se revisa por lo que le cuesta al conjunto: carga mental,
+  casos borde y consistencia. Si una feature necesita su propio color, letra, curva o patrón de
+  interacción, está mal cortada.
+
+## La marca
+
+- **Tres referencias, una voz.** La sobriedad de una maison (Cartier, Tiffany), el impacto de una
+  presentación de producto (Apple) y la calidez de un regalo hecho a mano (Mejuri, Pandora).
+- **La pieza es la protagonista.** Cada vista tiene una sola imagen o una sola pieza dominante;
+  el texto la acompaña, no compite con ella.
+- **Pocas palabras.** Titulares de seis palabras o menos. Si una frase no ayuda a decidir o a
+  sentir, sobra.
+
+## Color
+
+- **Un granate por vista.** Solo el botón que lleva a comprar o a diseñar es granate. Si una vista
+  parece necesitar dos, una de las dos acciones es secundaria.
+- **Un solo neutro.** Hover, selección, bordes y subrayados son el mismo café cálido en
+  transparencias fijas (5, 9, 12, 22 %). No se inventan grises nuevos.
+- **Oro y plata son materiales.** Aparecen en las piezas, sus muestras y filetes finos; nunca como
+  texto ni como fondo de un control.
+- **Proporción 70 · 20 · 7 · 3.** Porcelana, tinta, lino y granate.
+
+## Tipografía
+
+- **Una sola familia.** General Sans para todo, como Geist en Alibio. No se agrega una segunda
+  letra para "dar personalidad": la personalidad sale de cómo se compone.
+- **Dos pesos.** 400 y 500. Nada en negrita: la jerarquía sale del tamaño y el color.
+- **Títulos grandes, apretados y con punto.** Los roles grandes van en 500 con tracking negativo
+  y terminan en punto ("Relicario Corazón."). Sin mayúsculas sostenidas.
+- **Un tamaño por rol** (`hero`, `display`, `headline`, `title`, `body`, `caption`, `label`), cada uno
+  con su interlineado. No hay tamaños sueltos.
+- **Las letras de grabado no son tipografía de la interfaz.** Manuscrita (Cookie), Cursiva
+  (Courgette) y Clásica (Georgia) son material del producto: solo aparecen sobre la pieza y en el
+  selector de letra, nunca en títulos ni botones.
+
+## Imagen
+
+- **Una sola luz.** Todas las fotos de producto sobre fondo lino, misma luz y mismo ángulo. Una
+  foto que no cumple no se publica.
+- **Esquinas suaves.** 6, 10, 14 y 24 px según el tamaño; botones, chips y muestras de metal en
+  píldora. Sin sombras, salvo en capas flotantes.
+- **Producto puesto.** Cada pieza tiene al menos una foto en uso (en la mano, en el cuello, en las
+  llaves).
+
+## Movimiento
+
+El movimiento explica qué pasó; nunca decora. Toda la tienda usa tres curvas (`entrar`, `salir`,
+`mover`) y cinco duraciones (120, 240, 420, 700 y 900 ms), y toda animación es una de cinco
+primitivas:
+
+| Primitiva | Qué comunica | Cómo se mueve | Dónde |
+| --- | --- | --- | --- |
+| **Revelar** | Algo nuevo entra a la vista | 12 px hacia arriba + opacidad, 700 ms `entrar`, 60 ms entre hermanos (máx. 6); al entrar en pantalla, no al cargar | Secciones, grillas, pasos que se habilitan, ítems de la bolsa |
+| **Responder** | Te escuché | Press a 0.97–0.985 en 120 ms; hover y selección en 240 ms | Botones, opciones, campos, tarjetas |
+| **Transformar** | La misma cosa cambió | En su sitio, sin salir de la vista: fundido entre estados (metal, 700 ms `mover`), conteo de cifras (precio, 420 ms), texto que se reemplaza deslizando (420 ms) | Pieza, precio, totales, estado del pedido |
+| **Continuar** | Es la misma pieza en otro lugar | El elemento viaja de su origen a su destino en arco, 900 ms `mover`; el destino responde al llegar | Tarjeta → producto, pieza → bolsa, cajón de la bolsa |
+| **Brillar** | Es metal, es real | Un reflejo cruza la pieza una vez, 1.1 s `mover`; también el láser que graba el texto al dejar de escribir | Al elegir metal, al terminar el grabado, al confirmar el pedido |
+
+- **Una cosa se mueve a la vez** en cada región. Si dos animaciones compiten, una espera.
+- **El movimiento nace de la causa.** Lo que la clienta tocó es lo que se mueve; nada se anima
+  solo al cargar la página, salvo el titular del inicio.
+- **Solo `transform`, `opacity` y `clip-path`.** Nunca alto, ancho ni posición: se siente pesado.
+- **Sin rebotes ni resortes.** El lujo se asienta; no rebota.
+- **Una animación nueva se arma con estas cinco.** Si no se puede, se discute antes de agregar
+  una sexta primitiva.
+- **Se respeta `prefers-reduced-motion`:** todo pasa a un fundido inmediato y la pieza no viaja.
+
+## Producto
+
+- **Un caso nuevo es configuración.** Una pieza es una entrada en `lib/piezas.ts` (qué se pregunta
+  y cómo se muestra); precio, nombre y metales vienen de Supabase. Agregar una pieza nunca crea un
+  componente. El paso siguiente es mover `lib/piezas.ts` a la base de datos para no depender de un
+  despliegue.
+- **Pasos que existen:** `metal`, `grabado`, `fotos`, `extras` (complementos con precio en
+  `product_addons`, con color, texto o foto) y `diseno` (ilustraciones de un bucket). Una pieza nueva
+  combina estos pasos; un paso nuevo se agrega al personalizador una vez y queda para todas.
+- **Una sola primitiva de personalización.** Todas las piezas usan el mismo personalizador:
+  imagen fija y decisiones en lista vertical, cada una se habilita al tomar la anterior, precio
+  siempre visible abajo.
+- **Preguntar en el momento.** Cada paso es una pregunta corta ("¿Qué quieres decir?") con sus
+  opciones y su costo al lado; nada se esconde detrás de pestañas.
+- **Confianza antes de pagar.** Envío, tiempo de entrega y "apruebas el diseño antes de
+  fabricarlo" se ven antes del botón de pago, no después.
+
+## Dónde vive
+
+| Qué | Archivo |
+| --- | --- |
+| Tokens (color, tipo, radios, movimiento) | `design/tokens.css` |
+| Primitivas de movimiento | `components/sistema/movimiento.tsx` |
+| Botones | `components/sistema/boton.tsx` |
+| Bolsa: agregar, vuelo, cajón | `components/sistema/bolsa.tsx` |
+| Personalizador único | `components/sistema/configurador.tsx` |
+| Tarjeta de catálogo | `components/sistema/tarjeta-pieza.tsx` |
+| Piezas como configuración | `lib/piezas.ts` + `lib/catalogo.ts` |
+| Subida de fotos (un solo lugar) | `lib/fotos.ts` |

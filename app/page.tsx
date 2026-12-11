@@ -1,295 +1,113 @@
-import { createClient } from "@/lib/supabase/server";
-import { Package, Truck, Sparkles, Heart } from "lucide-react";
-import { ProductCard } from "@/components/ProductCard";
-import { GirasolCustom } from "@/components/girasol-custom";
-import { PetCustom } from "@/components/pet-custom";
-import { RelicarioCustom } from "@/components/relicario-custom";
-import { RelicarioCircCustom } from "@/components/relicarioCirc-custom";
-import { LetterCharmCustom } from "@/components/letter-charm-custom";
-import { AnimatedSection } from "@/components/animated-section";
+import Image from "next/image";
 import Link from "next/link";
-import { SOCIAL_LINKS } from "@/lib/constants";
+import { cargarCatalogo } from "@/lib/catalogo";
+import { BotonEnlace } from "@/components/sistema/boton";
+import { Revelar } from "@/components/sistema/movimiento";
+import { TarjetaPieza } from "@/components/sistema/tarjeta-pieza";
 
 export const revalidate = 60;
-// Features/beneficios
-const features = [
-  {
-    icon: Sparkles,
-    title: "Personalizado",
-    description: "Cada pieza es única, diseñada especialmente para ti",
-  },
-  {
-    icon: Truck,
-    title: "Envío Nacional",
-    description: "Enviamos a toda Colombia con seguimiento",
-  },
-  {
-    icon: Heart,
-    title: "Calidad Premium",
-    description: "Materiales de alta calidad que perduran",
-  },
+
+const STORAGE = "https://gjkmnrzeezoccbyqqeho.supabase.co/storage/v1/object/public";
+
+const pasos = [
+  { n: "1", t: "Elige la pieza.", d: "Relicarios, dijes y placas en acero inoxidable, resistentes al agua y al uso diario." },
+  { n: "2", t: "Cuéntanos tu historia.", d: "Una frase, una fecha, dos fotos. Ves cómo queda mientras escribes." },
+  { n: "3", t: "La grabamos para ti.", d: "La grabamos en Colombia y te la enviamos a casa." },
 ];
 
-interface Product {
-  id: string;
-  title: string;
-  price: number;
-  img?: string;
-  status?: boolean;
-}
+export default async function Inicio() {
+  const catalogo = await cargarCatalogo();
+  const relicario = catalogo.find((p) => p.id === 1);
 
-// Helper para determinar qué modal usar según el nombre del producto
-function getProductModal(product: Product) {
-  const nombre = product.title?.toLowerCase() || "";
-
-  if (nombre.includes("llavero")) {
-    return (
-        <Link
-            href="/personalizar-llavero"
-            className="w-full bg-amber-900 hover:bg-amber-800 text-white font-semibold py-3 px-6 rounded-xl transition-colors text-center block"
+  return (
+    <>
+      {/* Hero: the only motion that plays on load, and only once. */}
+      <section className="relative overflow-hidden bg-noche pt-28 text-center text-tinta-inversa md:pt-36">
+        <p className="animate-revelar bg-[linear-gradient(90deg,var(--oro-claro),var(--oro))] bg-clip-text text-body-lg font-medium text-transparent">
+          Relicarios
+        </p>
+        <h1
+          className="mx-auto mt-3 max-w-[12ch] animate-revelar px-5 text-[44px] leading-[1.02] font-medium tracking-[-0.035em] md:text-hero"
+          style={{ animationDelay: "120ms" }}
         >
-          Personalizar
-        </Link>
-    );
-  }
+          Guarda lo que más quieres.
+        </h1>
+        <p
+          className="mx-auto mt-5 max-w-[40ch] animate-revelar px-5 text-body-lg text-tinta-inversa-2 md:text-[20px]"
+          style={{ animationDelay: "240ms" }}
+        >
+          Dos fotos y una frase, grabadas en Colombia.
+        </p>
+        <div
+          className="mt-8 flex animate-revelar items-center justify-center gap-6"
+          style={{ animationDelay: "360ms" }}
+        >
+          <BotonEnlace href="/producto/1">Diseñar el mío</BotonEnlace>
+          <Link href="/coleccion" className="text-body text-oro-claro transition-colors duration-(--duracion-rapida) hover:text-tinta-inversa">
+            Ver colección ›
+          </Link>
+        </div>
+        <div className="relative mx-auto mt-12 h-[340px] max-w-[1200px] md:h-[520px]">
+          <Image
+            src={`${STORAGE}/product-images/img_relicario_corazon_1.jpg`}
+            alt="Relicario Corazón dorado con dos fotos"
+            fill
+            priority
+            sizes="100vw"
+            className="hero-foto object-cover object-[center_55%] [mask-image:linear-gradient(transparent,#000_35%)]"
+          />
+        </div>
+      </section>
 
-  if (nombre.includes("corazón") || nombre.includes("corazon")) {
-    return (
-        <RelicarioCustom product={product}>
-          <button className="w-full bg-amber-900 hover:bg-amber-800 text-white font-semibold py-3 px-6 rounded-xl transition-colors">
-            Personalizar
-          </button>
-        </RelicarioCustom>
-    );
-  }
+      {/* Collection */}
+      <section className="mx-auto max-w-[1200px] px-5 py-24 md:px-8 md:py-32">
+        <Revelar className="mb-12 flex items-end justify-between gap-6">
+          <h2 className="text-headline md:text-display">Cada pieza, una historia.</h2>
+          <Link href="/coleccion" className="hidden shrink-0 text-body text-granate hover:text-granate-hover md:block">
+            Ver todo ›
+          </Link>
+        </Revelar>
+        <div className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+          {catalogo.slice(0, 6).map((p, i) => (
+            <Revelar key={p.id} escalon={i % 3}>
+              <TarjetaPieza pieza={p} prioridad={i < 3} />
+            </Revelar>
+          ))}
+        </div>
+      </section>
 
-  if (nombre.includes("girasol")) {
-    return (
-        <GirasolCustom product={product}>
-          <button className="w-full bg-amber-900 hover:bg-amber-800 text-white font-semibold py-3 px-6 rounded-xl transition-colors">
-            Personalizar
-          </button>
-        </GirasolCustom>
-    );
-  }
-
-  if (nombre.includes("placa") && nombre.includes("mascota")) {
-    return (
-        <PetCustom product={product}>
-          <button className="w-full bg-amber-900 hover:bg-amber-800 text-white font-semibold py-3 px-6 rounded-xl transition-colors">
-            Personalizar
-          </button>
-        </PetCustom>
-    );
-  }
-
-  if (nombre.includes("relicario")) {
-    return (
-        <RelicarioCircCustom product={product}>
-          <button className="w-full bg-amber-900 hover:bg-amber-800 text-white font-semibold py-3 px-6 rounded-xl transition-colors">
-            Personalizar
-          </button>
-        </RelicarioCircCustom>
-    );
-  }
-
-  if (nombre.includes("dije") && nombre.includes("carta")) {
-    return (
-        <LetterCharmCustom product={product}>
-          <button className="w-full bg-amber-900 hover:bg-amber-800 text-white font-semibold py-3 px-6 rounded-xl transition-colors">
-            Personalizar
-          </button>
-        </LetterCharmCustom>
-    );
-  }
-
-  // Default: link a página de producto
-  return (
-      <Link
-          href={`/producto/${product.id}`}
-          className="w-full bg-amber-900 hover:bg-amber-800 text-white font-semibold py-3 px-6 rounded-xl transition-colors text-center block"
-      >
-        Personalizar
-      </Link>
-  );
-}
-
-export default async function Home() {
-  const supabase = await createClient();
-
-  let products: Product[] = [];
-
-  try {
-    const { data, error } = await supabase
-        .from("products")
-        .select("id, title, price, img, status")
-        .eq("status", true)
-        .order("created_at", { ascending: false })
-        .limit(50);
-
-    if (error) {
-      console.error("Error cargando productos desde Supabase:", error);
-    } else {
-      products = data ?? [];
-    }
-  } catch (err) {
-    console.error("Error de red al llamar a Supabase:", err);
-  }
-
-  return (
-      <div className="min-h-screen bg-gradient-to-b from-amber-50 to-orange-50">
-        {/* Hero Section */}
-        <section className="bg-gradient-to-br from-amber-100 via-orange-100 to-amber-100 relative overflow-hidden">
-          {/* Decorative triangles */}
-          <div className="absolute inset-0 opacity-10 pointer-events-none">
-            <div className="absolute top-20 left-10 w-32 h-32 border-2 border-amber-900"
-                 style={{clipPath: 'polygon(50% 0%, 100% 100%, 0% 100%)'}}></div>
-            <div className="absolute bottom-20 right-10 w-24 h-24 border-2 border-amber-900"
-                 style={{clipPath: 'polygon(50% 0%, 100% 100%, 0% 100%)'}}></div>
+      {/* How it works */}
+      <section className="bg-lino">
+        <div className="mx-auto max-w-[1200px] px-5 py-24 md:px-8 md:py-32">
+          <Revelar>
+            <h2 className="max-w-[16ch] text-headline md:text-display">Así nace tu pieza.</h2>
+          </Revelar>
+          <div className="mt-14 grid gap-10 md:grid-cols-3">
+            {pasos.map((p, i) => (
+              <Revelar key={p.n} escalon={i}>
+                <p className="text-caption text-tinta-3">{p.n}</p>
+                <h3 className="mt-3 text-title">{p.t}</h3>
+                <p className="mt-2 max-w-[34ch] text-body text-tinta-2">{p.d}</p>
+              </Revelar>
+            ))}
           </div>
+        </div>
+      </section>
 
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 md:pt-10 pb-16 md:pb-24 relative">
-            <div className="text-center">
-              {/* Logo con animación rotate in */}
-              <div className="flex justify-center mb-6 animate-rotate-in">
-                <img
-                  src="/images/vibrancy-logo.png"
-                  alt="Vibrancy"
-                  className="h-32 md:h-40 lg:h-48 w-auto object-contain"
-                />
-              </div>
-
-              {/* Título con fade in up */}
-              <h1 
-                  className="text-4xl md:text-5xl lg:text-6xl font-serif italic text-amber-900 mb-6 animate-fade-in-up"
-                  style={{ animationDelay: '0.3s' }}
-              >
-                Vibrancy Accesorios
-                <span className="block text-orange-700 mt-2 text-2xl md:text-3xl lg:text-4xl">Arte hecho con amor</span>
-              </h1>
-
-              {/* Botón con animación fade in up */}
-              <a
-                  href="#productos"
-                  className="inline-flex items-center gap-2 bg-amber-900 hover:bg-amber-800 text-white font-semibold py-4 px-8 rounded-full transition-all shadow-lg hover:shadow-xl hover:scale-105 animate-fade-in-up"
-                  style={{ animationDelay: '0.5s' }}
-              >
-                Ver Colección
-                <span>↓</span>
-              </a>
+      {/* Closing invitation */}
+      {relicario && (
+        <section className="mx-auto max-w-[1200px] px-5 py-24 text-center md:px-8 md:py-32">
+          <Revelar>
+            <h2 className="mx-auto max-w-[14ch] text-headline md:text-display">Un regalo que no se olvida.</h2>
+            <p className="mx-auto mt-4 max-w-[40ch] text-body-lg text-tinta-2">
+              Paga con Mercado Pago o transferencia, y recíbela en toda Colombia.
+            </p>
+            <div className="mt-8 flex justify-center gap-3">
+              <BotonEnlace href="/coleccion">Empezar</BotonEnlace>
             </div>
-
-            {/* Trust Badges */}
-            <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-4 max-w-3xl mx-auto">
-              {features.map((feature) => (
-                  <div
-                      key={feature.title}
-                      className="flex items-center gap-3 bg-white/90 backdrop-blur-sm rounded-xl p-4 shadow-md hover:shadow-lg transition-shadow"
-                  >
-                    <div className="bg-amber-100 p-2 rounded-lg">
-                      <feature.icon className="h-5 w-5 text-amber-800" />
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-amber-900 text-sm">{feature.title}</h3>
-                      <p className="text-amber-700 text-xs">{feature.description}</p>
-                    </div>
-                  </div>
-              ))}
-            </div>
-          </div>
+          </Revelar>
         </section>
-        
-
-        {/* Products Section */}
-        <section id="productos" className="py-16 bg-gradient-to-b from-amber-50 to-orange-50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <AnimatedSection animation="fade-up">
-              <h2 className="text-2xl md:text-3xl font-serif italic text-amber-900 text-center mb-4">
-                Nuestra Colección
-              </h2>
-              <p className="text-amber-800 text-center mb-12 max-w-2xl mx-auto">
-                Todos nuestros productos son personalizables. Elige el tuyo y hazlo único.
-              </p>
-            </AnimatedSection>
-
-            {(!products || products.length === 0) ? (
-                <div className="text-center py-16">
-                  <Package className="h-16 w-16 text-amber-300 mx-auto mb-4" />
-                  <h3 className="text-xl font-semibold text-amber-900 mb-2">
-                    Próximamente
-                  </h3>
-                  <p className="text-amber-700">
-                    Estamos preparando nuevos productos exclusivos para ti.
-                  </p>
-                </div>
-            ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
-                  {products.map((product, index) => (
-                      <div
-                          key={product.id}
-                          className={`${
-                              products.length % 2 !== 0 && index === products.length - 1
-                                  ? "md:col-span-2 md:max-w-md md:mx-auto"
-                                  : ""
-                          }`}
-                      >
-                        <ProductCard product={product}>
-                          {getProductModal(product)}
-                        </ProductCard>
-                      </div>
-                  ))}
-                </div>
-            )}
-          </div>
-        </section>
-
-        {/* Why Vibrancy Section */}
-        <section className="py-16 bg-white">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <AnimatedSection animation="fade-up">
-              <h2 className="text-2xl md:text-3xl font-serif italic text-amber-900 text-center mb-12">
-                ¿Por qué elegir Vibrancy?
-              </h2>
-            </AnimatedSection>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              {features.map((feature) => (
-                  <div key={feature.title} className="text-center">
-                    <div className="bg-amber-100 w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-md">
-                      <feature.icon className="h-8 w-8 text-amber-800" />
-                    </div>
-                    <h3 className="text-xl font-semibold text-amber-900 mb-2">
-                      {feature.title}
-                    </h3>
-                    <p className="text-amber-700">{feature.description}</p>
-                  </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* CTA Section */}
-        <section className="py-16 bg-gradient-to-r from-amber-900 to-orange-900">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-            <AnimatedSection animation="fade-up">
-              <h2 className="text-2xl md:text-3xl font-serif italic text-white mb-4">
-                ¿Tienes algo especial en mente?
-              </h2>
-              <p className="text-amber-200 mb-8">
-                Contáctanos para diseños personalizados o pedidos especiales
-              </p>
-            </AnimatedSection>
-            <AnimatedSection animation="scale-in" delay={0.2}>
-              <a
-                  href={SOCIAL_LINKS.WHATSAPP}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 bg-white text-amber-900 font-semibold py-4 px-8 rounded-full hover:bg-amber-50 transition-all shadow-lg hover:shadow-xl hover:scale-105"
-              >
-                Escríbenos por WhatsApp
-              </a>
-            </AnimatedSection>
-          </div>
-        </section>
-      </div>
+      )}
+    </>
   );
 }

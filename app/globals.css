@@ -1,298 +1,177 @@
-@tailwind base;
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "../design/tokens.css";
 
-@custom-variant dark (&:is(.dark *));
-@tailwind components;
-@tailwind utilities;
-
-@layer base {
-  :root {
-    --background: 0 0% 100%;
-    --foreground: 0 0% 3.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 0 0% 3.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 3.9%;
-    --primary: 0 0% 9%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 0 0% 96.1%;
-    --secondary-foreground: 0 0% 9%;
-    --muted: 0 0% 96.1%;
-    --muted-foreground: 0 0% 45.1%;
-    --accent: 0 0% 96.1%;
-    --accent-foreground: 0 0% 9%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 89.8%;
-    --input: 0 0% 89.8%;
-    --ring: 0 0% 3.9%;
-    --chart-1: 12 76% 61%;
-    --chart-2: 173 58% 39%;
-    --chart-3: 197 37% 24%;
-    --chart-4: 43 74% 66%;
-    --chart-5: 27 87% 67%;
-    --radius: 0.5rem;
-  }
-  .dark {
-    --background: 0 0% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 0 0% 3.9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 0 0% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 0 0% 9%;
-    --secondary: 0 0% 14.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 0 0% 14.9%;
-    --muted-foreground: 0 0% 63.9%;
-    --accent: 0 0% 14.9%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 14.9%;
-    --input: 0 0% 14.9%;
-    --ring: 0 0% 83.1%;
-    --chart-1: 220 70% 50%;
-    --chart-2: 160 60% 45%;
-    --chart-3: 30 80% 55%;
-    --chart-4: 280 65% 60%;
-    --chart-5: 340 75% 55%;
-  }
-}
-
-@layer base {
-  * {
-    @apply border-border;
-  }
-  body {
-    @apply bg-background text-foreground;
-  }
-}
-
-@layer components {
-  .custom-hover {
-    transition: transform 1s ease-in-out;
-  }
-
-  .custom-hover:hover {
-    transform: scale(3) rotate(720deg);
-  }
-}
-
-.imgHover {
-  transition: transform 0.3s ease; /* Animación suave */
-}
-
-.imgHover:hover {
-  cursor: pointer;       /* Cambia el cursor */
-}
-
-:root {
-  --sidebar: hsl(0 0% 98%);
-  --sidebar-foreground: hsl(240 5.3% 26.1%);
-  --sidebar-primary: hsl(240 5.9% 10%);
-  --sidebar-primary-foreground: hsl(0 0% 98%);
-  --sidebar-accent: hsl(240 4.8% 95.9%);
-  --sidebar-accent-foreground: hsl(240 5.9% 10%);
-  --sidebar-border: hsl(220 13% 91%);
-  --sidebar-ring: hsl(217.2 91.2% 59.8%);
-}
-
-.dark {
-  --sidebar: hsl(240 5.9% 10%);
-  --sidebar-foreground: hsl(240 4.8% 95.9%);
-  --sidebar-primary: hsl(224.3 76.3% 48%);
-  --sidebar-primary-foreground: hsl(0 0% 100%);
-  --sidebar-accent: hsl(240 3.7% 15.9%);
-  --sidebar-accent-foreground: hsl(240 4.8% 95.9%);
-  --sidebar-border: hsl(240 3.7% 15.9%);
-  --sidebar-ring: hsl(217.2 91.2% 59.8%);
-}
-
+/*
+ * The shadcn/radix components in components/ui speak in semantic names (background, primary,
+ * muted...). They are mapped onto Vibrancy's tokens here so those components inherit the system
+ * instead of carrying a second palette. New code uses the Vibrancy names directly.
+ */
 @theme inline {
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
+  --color-background: var(--porcelana);
+  --color-foreground: var(--tinta);
+  --color-card: var(--blanco);
+  --color-card-foreground: var(--tinta);
+  --color-popover: var(--blanco);
+  --color-popover-foreground: var(--tinta);
+  --color-primary: var(--granate);
+  --color-primary-foreground: var(--blanco);
+  --color-secondary: var(--lino);
+  --color-secondary-foreground: var(--tinta);
+  --color-muted: var(--lino);
+  --color-muted-foreground: var(--tinta-3);
+  --color-accent: var(--neutro-hover);
+  --color-accent-foreground: var(--tinta);
+  --color-destructive: var(--error);
+  --color-destructive-foreground: var(--blanco);
+  --color-border: var(--neutro-borde);
+  --color-input: var(--neutro-fuerte);
+  --color-ring: var(--tinta);
+  --color-blanco: var(--blanco);
+  --color-oro-claro: var(--oro-claro);
+
+  --color-sidebar: var(--porcelana);
+  --color-sidebar-foreground: var(--tinta);
+  --color-sidebar-primary: var(--granate);
+  --color-sidebar-primary-foreground: var(--blanco);
+  --color-sidebar-accent: var(--neutro-hover);
+  --color-sidebar-accent-foreground: var(--tinta);
+  --color-sidebar-border: var(--neutro-borde);
+  --color-sidebar-ring: var(--tinta);
 }
 
 @layer base {
-  * {
-    @apply border-border outline-ring/50;
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-border);
   }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
   body {
-    @apply bg-background text-foreground;
+    background: var(--porcelana);
+    color: var(--tinta);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  ::selection {
+    background: var(--granate);
+    color: var(--blanco);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--tinta);
+    outline-offset: 3px;
   }
 }
 
-/* Rotaciones 3D y backface */
-.backface-hidden {
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
+/* Continuar: the piece keeps its identity between pages (catalog card → product → bag). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--duracion-base);
+  animation-timing-function: var(--ease-mover);
+}
+::view-transition-group(*) {
+  animation-duration: var(--duracion-escena);
+  animation-timing-function: var(--ease-entrar);
 }
 
-.rotate-y-180 {
-  transform: rotateY(180deg);
+/* Continuar: the bag drawer enters in 900ms and leaves in 2/3 of that with `salir`. */
+.cajon[data-state="open"] {
+  animation: cajon-entra var(--duracion-escena) var(--ease-entrar) both;
 }
-
-.-rotate-y-180 {
-  transform: rotateY(-180deg);
+.cajon[data-state="closed"] {
+  animation: cajon-sale var(--duracion-base) var(--ease-salir) both;
 }
-
-.perspective-1000 {
-  perspective: 1000px;
+.cajon-fondo[data-state="open"] {
+  animation: fundido-entra var(--duracion-lenta) var(--ease-entrar) both;
 }
-
-/* ===== Animaciones del Home ===== */
-
-/* Slide down + fade para el logo */
-@keyframes slideDownFade {
-  0% {
+.cajon-fondo[data-state="closed"] {
+  animation: fundido-sale var(--duracion-base) var(--ease-salir) both;
+}
+@keyframes cajon-entra {
+  from {
+    transform: translateX(calc(100% + 64px));
+  }
+}
+@keyframes cajon-sale {
+  to {
+    transform: translateX(calc(100% + 64px));
+  }
+}
+@keyframes fundido-entra {
+  from {
     opacity: 0;
-    transform: translateY(-30px);
   }
-  100% {
-    opacity: 1;
-    transform: translateY(0);
+}
+@keyframes fundido-sale {
+  to {
+    opacity: 0;
   }
 }
 
-/* Fade in + slide up para textos */
-@keyframes fadeInUp {
-  0% {
-    opacity: 0;
-    transform: translateY(20px);
+/* Responder: the bag answers the moment a piece lands in it. */
+@keyframes latido {
+  40% {
+    transform: scale(1.12);
   }
-  100% {
-    opacity: 1;
-    transform: translateY(0);
+}
+.latido {
+  animation: latido var(--duracion-base) var(--ease-entrar);
+}
+
+/* The hero photo settles once on load: the store's single scene-length entrance. */
+.hero-foto {
+  animation: asentar 2.4s var(--ease-entrar) both;
+}
+@keyframes asentar {
+  from {
+    transform: scale(1.06);
+    opacity: 0;
   }
 }
 
-/* Fade in desde los lados */
-@keyframes fadeInLeft {
-  0% {
-    opacity: 0;
-    transform: translateX(-30px);
+/* Transformar + Brillar on the engraving: the text is revealed left to right behind a laser line. */
+.grabar {
+  animation: grabar var(--duracion-lenta) var(--ease-mover) both;
+}
+@keyframes grabar {
+  from {
+    clip-path: inset(0 100% 0 0);
   }
-  100% {
-    opacity: 1;
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+.laser {
+  position: absolute;
+  top: 12%;
+  bottom: 12%;
+  left: 0;
+  width: 2px;
+  background: #fff;
+  box-shadow: 0 0 8px 2px rgb(255 236 200 / 0.9);
+  animation: laser var(--duracion-lenta) var(--ease-mover) both;
+}
+@keyframes laser {
+  from {
     transform: translateX(0);
-  }
-}
-
-@keyframes fadeInRight {
-  0% {
-    opacity: 0;
-    transform: translateX(30px);
-  }
-  100% {
     opacity: 1;
-    transform: translateX(0);
   }
-}
-
-/* Pulso sutil para botones */
-@keyframes pulse-subtle {
-  0%, 100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.03);
-  }
-}
-
-/* Scale in para cards */
-@keyframes scaleIn {
-  0% {
-    opacity: 0;
-    transform: scale(0.95);
-  }
-  100% {
+  90% {
     opacity: 1;
-    transform: scale(1);
   }
-}
-
-/* Rotate in para logo */
-@keyframes rotateIn {
-  0% {
+  to {
+    transform: translateX(var(--ancho, 100cqw));
     opacity: 0;
-    transform: rotate(-180deg) scale(0.5);
   }
-  100% {
-    opacity: 1;
-    transform: rotate(0deg) scale(1);
-  }
-}
-
-/* Clases de animación */
-.animate-slide-down-fade {
-  animation: slideDownFade 0.8s ease-out both;
-}
-
-.animate-fade-in-up {
-  animation: fadeInUp 0.6s ease-out both;
-}
-
-.animate-fade-in-left {
-  animation: fadeInLeft 0.6s ease-out both;
-}
-
-.animate-fade-in-right {
-  animation: fadeInRight 0.6s ease-out both;
-}
-
-.animate-pulse-subtle {
-  animation: pulse-subtle 2s ease-in-out infinite;
-}
-
-.animate-scale-in {
-  animation: scaleIn 0.5s ease-out both;
-}
-
-.animate-rotate-in {
-  animation: rotateIn 0.8s ease-out both;
-}
-
-/* Delays para stagger effect */
-.animation-delay-100 {
-  animation-delay: 0.1s;
-}
-
-.animation-delay-200 {
-  animation-delay: 0.2s;
-}
-
-.animation-delay-300 {
-  animation-delay: 0.3s;
-}
-
-.animation-delay-400 {
-  animation-delay: 0.4s;
-}
-
-.animation-delay-500 {
-  animation-delay: 0.5s;
-}
-
-.animation-delay-600 {
-  animation-delay: 0.6s;
-}
-
-.animation-delay-700 {
-  animation-delay: 0.7s;
-}
-
-.animation-delay-800 {
-  animation-delay: 0.8s;
-}
-
-/* Para elementos que necesitan empezar ocultos */
-.animate-on-load {
-  opacity: 0;
 }

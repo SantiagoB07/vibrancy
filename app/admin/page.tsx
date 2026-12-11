@@ -125,7 +125,7 @@ export default async function AdminDashboard() {
 
             {/* Summary Cards */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+                <div className="bg-white rounded-xl p-6 shadow-xs border border-gray-100">
                     <div className="flex items-center justify-between">
                         <div>
                             <p className="text-sm text-gray-500">Total Pedidos</p>
@@ -137,7 +137,7 @@ export default async function AdminDashboard() {
                     </div>
                 </div>
 
-                <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+                <div className="bg-white rounded-xl p-6 shadow-xs border border-gray-100">
                     <div className="flex items-center justify-between">
                         <div>
                             <p className="text-sm text-gray-500">Pendientes</p>
@@ -149,7 +149,7 @@ export default async function AdminDashboard() {
                     </div>
                 </div>
 
-                <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+                <div className="bg-white rounded-xl p-6 shadow-xs border border-gray-100">
                     <div className="flex items-center justify-between">
                         <div>
                             <p className="text-sm text-gray-500">En Proceso</p>
@@ -163,7 +163,7 @@ export default async function AdminDashboard() {
             </div>
 
             {/* Stats by Status */}
-            <div className="bg-white rounded-xl shadow-sm border border-gray-100">
+            <div className="bg-white rounded-xl shadow-xs border border-gray-100">
                 <div className="p-6 border-b border-gray-100">
                     <h2 className="text-lg font-semibold text-gray-900">Pedidos por Estado</h2>
                 </div>
@@ -191,7 +191,7 @@ export default async function AdminDashboard() {
             </div>
 
             {/* Recent Orders */}
-            <div className="bg-white rounded-xl shadow-sm border border-gray-100">
+            <div className="bg-white rounded-xl shadow-xs border border-gray-100">
                 <div className="p-6 border-b border-gray-100 flex items-center justify-between">
                     <h2 className="text-lg font-semibold text-gray-900">Pedidos Recientes</h2>
                     <Link 
