@@ -1,35 +1,49 @@
 import type { Metadata } from "next";
-import { Geist } from 'next/font/google';
+import localFont from "next/font/local";
+import { Cookie, Courgette } from "next/font/google";
+import { Toaster } from "sonner";
 import "./globals.css";
-import { AppLayout } from '@/components/layout/AppLayout';
+import { AppLayout } from "@/components/layout/AppLayout";
 
-const defaultUrl = process.env.VERCEL_URL
-  ? `https://${process.env.VERCEL_URL}`
-  : "http://localhost:3000";
+const defaultUrl = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000";
 
 export const metadata: Metadata = {
   metadataBase: new URL(defaultUrl),
-  title: "Vibrancy Accesorios",
-  description: "Llaveros, relicarios, placas de mascota y dijes personalizados. Hechos con amor en Colombia.",
+  title: { default: "Vibrancy · Joyería personalizada", template: "%s · Vibrancy" },
+  description: "Relicarios, dijes y placas grabados con tu historia. Hechos en Colombia.",
 };
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+/* The only UI typeface (DESIGN.md › Tipografía). */
+const general = localFont({
+  src: [
+    { path: "./fonts/GeneralSans-Regular.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/GeneralSans-Medium.woff2", weight: "500", style: "normal" },
+  ],
+  variable: "--font-general",
   display: "swap",
-  subsets: ["latin"],
 });
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+/* Engraving lettering, shown only on the piece preview. */
+const cookie = Cookie({ subsets: ["latin"], weight: "400", variable: "--font-cookie", display: "swap" });
+const courgette = Courgette({ subsets: ["latin"], weight: "400", variable: "--font-courgette", display: "swap" });
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="es">
-      <body className={`${geistSans.className} antialiased`}>
-        <AppLayout>
-          {children}
-        </AppLayout>
+    <html lang="es" className={`${general.variable} ${cookie.variable} ${courgette.variable}`}>
+      <body>
+        <AppLayout>{children}</AppLayout>
+        <Toaster
+          position="bottom-center"
+          toastOptions={{
+            style: {
+              background: "var(--tinta)",
+              color: "var(--porcelana)",
+              border: "none",
+              borderRadius: "14px",
+              fontFamily: "var(--font-sans)",
+            },
+          }}
+        />
       </body>
     </html>
   );

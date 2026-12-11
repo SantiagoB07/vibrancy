@@ -5,27 +5,13 @@ import type { NextRequest } from "next/server";
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Rutas públicas
-  if (
-      pathname === "/" ||
-      pathname === "/products" ||
-      pathname === "/contacto" ||
-      pathname === "/personalizar-llavero" ||
-      /^\/producto\/\d+(?:\/|$)/.test(pathname) ||
-      pathname === "/cart" ||
-      // ✅ páginas de resultado de pago (Mercado Pago back_urls)
-      pathname === "/checkout/success" ||
-      pathname === "/checkout/failure" ||
-      pathname === "/checkout/pending" ||
-      // ✅ páginas de selección de método de pago
-      pathname === "/checkout/payment-method" ||
-      pathname === "/checkout/transfer" ||
-      // ✅ endpoints públicos de pago / webhooks / órdenes
-      pathname.startsWith("/api/checkout") ||
-      pathname.startsWith("/api/mercadopago") ||
-      pathname.startsWith("/api/webhooks") ||
-      pathname.startsWith("/api/orders")
-  ) {
+  // The store is public; only the back office needs a session. Listing the few private prefixes
+  // (instead of every public page) keeps new pages, robots.txt and sitemap.xml reachable.
+  const privada =
+      pathname.startsWith("/admin") ||
+      pathname.startsWith("/api/admin") ||
+      pathname.startsWith("/protected");
+  if (!privada) {
     return NextResponse.next();
   }
 

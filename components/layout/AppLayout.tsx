@@ -1,27 +1,19 @@
 "use client";
 
-import React from "react";
-import { Toaster } from "sonner";
+import type { ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import { Header } from "./Header";
 import { Footer } from "./Footer";
+import { BolsaProvider } from "@/components/sistema/bolsa";
 
-interface AppLayoutProps {
-  children: React.ReactNode;
-}
-
-export function AppLayout({ children }: AppLayoutProps) {
+export function AppLayout({ children }: { children: ReactNode }) {
+  // The back office has its own frame; the store's header, footer and bag stay out of it.
+  if (usePathname().startsWith("/admin")) return <>{children}</>;
   return (
-    <div className="min-h-screen flex flex-col bg-gray-50">
+    <BolsaProvider>
       <Header />
-      
-      {/* Main content */}
-      <main className="flex-1">
-        {children}
-      </main>
-      
+      <main className="min-h-screen">{children}</main>
       <Footer />
-      
-      <Toaster richColors position="top-right" closeButton />
-    </div>
+    </BolsaProvider>
   );
 }
