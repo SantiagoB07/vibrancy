@@ -24,7 +24,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useBolsa } from "./bolsa";
 import { Boton } from "./boton";
-import { Precio, TextoCambiante } from "./movimiento";
+import { Precio, reduceMovimiento, TextoCambiante } from "./movimiento";
 
 type Textos = Partial<Record<CampoGrabado["clave"], string>>;
 type Elegido = { color?: MetalId; texto?: string };
@@ -48,6 +48,9 @@ export function Configurador({ pieza }: { pieza: PiezaViva }) {
   const [fotoExtra, setFotoExtra] = useState<Slot>({ estado: "vacio" });
   const [diseno, setDiseno] = useState<string | null>(null);
   const [agregando, setAgregando] = useState(false);
+  const [confirmados, setConfirmados] = useState<Set<number>>(new Set());
+  const [abierto, setAbierto] = useState<number | null>(null);
+  const [cambiarLetra, setCambiarLetra] = useState(false);
 
   const pasoExtras = pieza.pasos.find((p) => p.tipo === "extras");
   const catalogoExtras: Extra[] = pasoExtras?.tipo === "extras" ? pasoExtras.extras.filter((e) => pieza.extras[e.clave]) : [];
@@ -65,8 +68,29 @@ export function Configurador({ pieza }: { pieza: PiezaViva }) {
     if (p.tipo === "diseno") return true;
     return fotosPorWhatsApp || slots.every((s) => s.estado === "lista");
   };
-  // The first unanswered question; everything after it waits.
-  const actual = pieza.pasos.findIndex((p) => !completo(p));
+  // A question is done once answered and confirmed; the first one not done is where the customer is.
+  const hecho = (i: number) => completo(pieza.pasos[i]) && confirmados.has(i);
+  const actual = pieza.pasos.findIndex((_, i) => !hecho(i));
+  // Only one question is open at a time: the current one, or a done one reopened to change it.
+  const abiertoAhora = abierto ?? (actual === -1 ? null : actual);
+  // When a new question opens, bring it fully into view above the price bar.
+  const primeraVez = useRef(true);
+  useEffect(() => {
+    if (primeraVez.current) {
+      primeraVez.current = false;
+      return;
+    }
+    if (abiertoAhora === null) return;
+    const t = setTimeout(
+      () => document.getElementById(`paso-${abiertoAhora}`)?.scrollIntoView({ block: "nearest", behavior: reduceMovimiento() ? "auto" : "smooth" }),
+      60,
+    );
+    return () => clearTimeout(t);
+  }, [abiertoAhora]);
+  const confirmar = (i: number) => {
+    setConfirmados((c) => new Set(c).add(i));
+    setAbierto(null);
+  };
   const listo = actual === -1 && !slots.some((s) => s.estado === "subiendo") && fotoExtra.estado !== "subiendo";
 
   const alternarExtra = (e: Extra) =>
@@ -89,10 +113,13 @@ export function Configurador({ pieza }: { pieza: PiezaViva }) {
     }
   };
 
-  const elegirMetal = (m: MetalId) => {
-    if (m === metal) return;
-    setMetal(m);
-    setBrillo((n) => n + 1);
+  const elegirMetal = (m: MetalId, i: number) => {
+    if (m !== metal) {
+      setMetal(m);
+      setBrillo((n) => n + 1);
+    }
+    // Choosing is answering: the next question opens once the shine has started.
+    setTimeout(() => confirmar(i), 420);
   };
 
   const elegirFoto = async (i: number, file: File) => {
@@ -149,14 +176,170 @@ export function Configurador({ pieza }: { pieza: PiezaViva }) {
   };
 
   const grabado = pieza.pasos.find((p) => p.tipo === "grabado");
+  const enGrabado = !!grabado && !sinGrabado && abiertoAhora === pieza.pasos.indexOf(grabado);
+  const letraActual = LETRAS.find((l) => l.id === letra)!;
+
+  /** One line that says what was answered, shown when the question is closed. */
+  const resumenPaso = (paso: Paso): string => {
+    if (paso.tipo === "metal") return metal ? METALES[metal].nombre : "";
+    if (paso.tipo === "grabado")
+      return sinGrabado ? "Fotograbado" : paso.campos.map((c) => textos[c.clave]?.trim()).filter(Boolean).join(" · ").replace(/\n/g, " ");
+    if (paso.tipo === "extras") return extrasElegidos.map((e) => e.nombre).join(", ") || "Ninguno";
+    if (paso.tipo === "diseno") return diseno ? "Con ilustración" : "Sin ilustración";
+    return fotosPorWhatsApp ? "Por WhatsApp" : `${slots.length} fotos`;
+  };
+
+  const opcion = (activa: boolean) =>
+    activa
+      ? "bg-blanco shadow-[inset_0_0_0_1.5px_var(--tinta)]"
+      : "bg-blanco shadow-[inset_0_0_0_1px_var(--neutro-borde)] hover:shadow-[inset_0_0_0_1px_var(--neutro-fuerte)]";
+
+  const cuerpoPaso = (paso: Paso, i: number) => {
+    if (paso.tipo === "metal")
+      return (
+        <div className="mt-5 flex flex-wrap gap-3">
+          {metales.map((m) => (
+            <button
+              key={m}
+              onClick={() => elegirMetal(m, i)}
+              aria-pressed={metal === m}
+              className={cn(
+                "flex h-14 items-center gap-3 rounded-full pr-6 pl-2 text-body transition-[box-shadow,transform] duration-(--duracion-rapida) ease-(--ease-entrar) active:scale-[0.98]",
+                opcion(metal === m),
+              )}
+            >
+              <span className="size-10 rounded-full" style={{ background: METALES[m].muestra }} />
+              {METALES[m].nombre}
+            </button>
+          ))}
+        </div>
+      );
+    if (paso.tipo === "grabado") {
+      if (sinGrabado) return <p className="mt-4 text-body text-tinta-2">Con fotograbado, la placa lleva tu foto en lugar del mensaje.</p>;
+      return (
+        <div className="mt-5 space-y-5">
+          {paso.campos.map((c) => (
+            <CampoTexto key={c.clave} campo={c} valor={textos[c.clave] ?? ""} onChange={(v) => setTextos((t) => ({ ...t, [c.clave]: v }))} />
+          ))}
+          {/* On mobile the piece is out of view while typing, so the engraving shows here too. */}
+          <div className="md:hidden">
+            <VistaGrabado campos={paso.campos} textos={textos} letra={letra} metal={metal} diseno={diseno} compacta />
+          </div>
+          <div className="text-caption text-tinta-2">
+            Letra{" "}
+            <span style={{ fontFamily: letraActual.css }} className="text-[18px] text-tinta">
+              {letraActual.nombre}
+            </span>
+            {!cambiarLetra && (
+              <button onClick={() => setCambiarLetra(true)} className="ml-3 text-granate hover:text-granate-hover">
+                Cambiar letra
+              </button>
+            )}
+            {cambiarLetra && (
+              <div className="mt-3 flex animate-[revelar_var(--duracion-base)_var(--ease-entrar)_both] flex-wrap gap-2">
+                {LETRAS.map((l) => (
+                  <button
+                    key={l.id}
+                    onClick={() => {
+                      setLetra(l.id);
+                      setCambiarLetra(false);
+                    }}
+                    aria-pressed={letra === l.id}
+                    className={cn("h-11 rounded-full px-5 text-[19px] text-tinta transition-shadow duration-(--duracion-rapida)", opcion(letra === l.id))}
+                    style={{ fontFamily: l.css }}
+                  >
+                    {l.nombre}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+    if (paso.tipo === "extras")
+      return (
+        <div className="mt-5 space-y-3">
+          {catalogoExtras.map((e) => (
+            <OpcionExtra
+              key={e.clave}
+              extra={e}
+              precio={pieza.extras[e.clave].precio}
+              elegido={elegidos[e.clave]}
+              onAlternar={() => alternarExtra(e)}
+              onCambiar={(c) => setElegidos((x) => ({ ...x, [e.clave]: { ...x[e.clave], ...c } }))}
+              foto={e.foto ? fotoExtra : undefined}
+              onFoto={elegirFotoExtra}
+              onQuitarFoto={() => setFotoExtra({ estado: "vacio" })}
+            />
+          ))}
+        </div>
+      );
+    if (paso.tipo === "diseno")
+      return (
+        <div className="mt-5 grid grid-cols-4 gap-2.5 sm:grid-cols-5">
+          <button
+            onClick={() => setDiseno(null)}
+            aria-pressed={diseno === null}
+            className={cn("grid aspect-square place-items-center rounded-md text-caption text-tinta-2 transition-shadow duration-(--duracion-rapida)", opcion(diseno === null))}
+          >
+            Ninguna
+          </button>
+          {pieza.disenos.map((d) => (
+            <button
+              key={d.url}
+              onClick={() => setDiseno(d.url)}
+              aria-pressed={diseno === d.url}
+              aria-label={`Ilustración ${d.nombre.replace(/\D+/g, " ").trim()}`}
+              className={cn("relative aspect-square overflow-hidden rounded-md transition-shadow duration-(--duracion-rapida)", opcion(diseno === d.url))}
+            >
+              <Image src={d.url} alt="" fill sizes="96px" className="object-contain p-2" />
+            </button>
+          ))}
+        </div>
+      );
+    return (
+      <div className="mt-5">
+        <div className={cn("grid grid-cols-2 gap-3 transition-opacity duration-(--duracion-base)", fotosPorWhatsApp && "opacity-35")}>
+          {slots.map((sl, j) => (
+            <RanuraFoto
+              key={j}
+              n={j + 1}
+              slot={sl}
+              desactivada={fotosPorWhatsApp}
+              onElegir={(f) => elegirFoto(j, f)}
+              onQuitar={() => setSlots((x) => x.map((y, k) => (k === j ? { estado: "vacio" } : y)))}
+            />
+          ))}
+        </div>
+        <label className="mt-4 flex cursor-pointer items-center gap-3 text-caption text-tinta-2">
+          <input type="checkbox" checked={fotosPorWhatsApp} onChange={(e) => setFotosPorWhatsApp(e.target.checked)} className="size-4 accent-[var(--tinta)]" />
+          Prefiero enviarlas por WhatsApp después de pagar.
+        </label>
+      </div>
+    );
+  };
 
   return (
     <div className="mx-auto grid max-w-[1200px] gap-10 px-5 pt-20 pb-32 md:grid-cols-[1.15fr_1fr] md:gap-16 md:px-8 md:pt-28">
       {/* The piece: fixed while the questions scroll. */}
       <div className="md:sticky md:top-20 md:self-start">
         <div ref={escenario} className="relative aspect-square overflow-hidden rounded-xl bg-lino">
-          <Escenario pieza={pieza} metales={metales} metal={metal} />
-          {extrasElegidos.some((e) => e.imagenes) && (
+          <div className={cn("absolute inset-0 transition-opacity duration-(--duracion-lenta) ease-(--ease-mover)", enGrabado && "opacity-0")}>
+            <Escenario pieza={pieza} metales={metales} metal={metal} />
+          </div>
+          {grabado?.tipo === "grabado" && (
+            <div
+              aria-hidden={!enGrabado}
+              className={cn(
+                "absolute inset-0 grid place-items-center p-[12%] transition-opacity duration-(--duracion-lenta) ease-(--ease-mover)",
+                enGrabado ? "opacity-100" : "pointer-events-none opacity-0",
+              )}
+            >
+              <VistaGrabado campos={grabado.campos} textos={textos} letra={letra} metal={metal} diseno={diseno} />
+            </div>
+          )}
+          {!enGrabado && extrasElegidos.some((e) => e.imagenes) && (
             <div className="absolute inset-x-0 bottom-4 flex justify-center gap-2">
               {extrasElegidos.map((e) => {
                 const c = elegidos[e.clave].color;
@@ -179,166 +362,47 @@ export function Configurador({ pieza }: { pieza: PiezaViva }) {
           )}
         </div>
         <div className="mt-4 flex items-center justify-between text-caption text-tinta-3">
-          {metales.length > 0 ? <TextoCambiante texto={metal ? METALES[metal].nombre : "Elige un metal"} /> : <span />}
+          <TextoCambiante texto={enGrabado ? "Así se lee tu grabado" : metal ? METALES[metal].nombre : pieza.categoria} />
           <span>Acero inoxidable</span>
         </div>
-        {/* On desktop the engraving preview stays with the piece; on mobile it sits under the fields. */}
-        {grabado?.tipo === "grabado" && (
-          <div className={cn("hidden", !sinGrabado && "md:block")}>
-            <VistaGrabado campos={grabado.campos} textos={textos} letra={letra} metal={metal} diseno={diseno} />
-          </div>
-        )}
       </div>
 
-      {/* The questions. */}
+      {/* The questions: one open at a time. */}
       <div>
-        <p className="text-caption text-tinta-3">{pieza.categoria}</p>
-        <h1 className="mt-1 text-headline md:text-display">{pieza.nombre}.</h1>
-        <p className="mt-3 text-body-lg text-tinta-2">{pieza.promesa}</p>
-        <p className="mt-4 text-body-lg">
-          <Precio valor={valor} />
-        </p>
+        <h1 className="text-headline md:text-display">{pieza.nombre}.</h1>
+        <p className="mt-2 text-body-lg text-tinta-2">{pieza.promesa}</p>
 
-        <ol className="mt-10">
+        <ol className="mt-8 border-b border-neutro-borde">
           {pieza.pasos.map((paso, i) => {
-            const bloqueado = actual !== -1 && i > actual;
+            const abiertoEste = abiertoAhora === i;
+            const esteHecho = hecho(i) && !abiertoEste;
+            const futuro = !abiertoEste && !esteHecho;
+            const [tema] = paso.pregunta.split(". ");
             return (
-              <li
-                key={paso.tipo}
-                className={cn(
-                  "border-t border-neutro-borde py-8 transition-opacity duration-(--duracion-lenta) ease-(--ease-mover)",
-                  bloqueado && "pointer-events-none opacity-35",
-                )}
-                aria-disabled={bloqueado || undefined}
-              >
-                <Pregunta texto={paso.pregunta} />
-                {paso.tipo === "metal" && (
-                  <div className="mt-5 flex flex-wrap gap-3">
-                    {metales.map((m) => (
-                      <button
-                        key={m}
-                        onClick={() => elegirMetal(m)}
-                        aria-pressed={metal === m}
-                        className={cn(
-                          "flex h-14 items-center gap-3 rounded-full pr-6 pl-2 text-body transition-[box-shadow,background-color,transform] duration-(--duracion-rapida) ease-(--ease-entrar) active:scale-[0.98]",
-                          metal === m
-                            ? "bg-blanco shadow-[inset_0_0_0_1.5px_var(--tinta)]"
-                            : "bg-blanco shadow-[inset_0_0_0_1px_var(--neutro-borde)] hover:shadow-[inset_0_0_0_1px_var(--neutro-fuerte)]",
-                        )}
-                      >
-                        <span className="size-10 rounded-full" style={{ background: METALES[m].muestra }} />
-                        {METALES[m].nombre}
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {paso.tipo === "grabado" && sinGrabado && (
-                  <p className="mt-4 text-body text-tinta-2">Con fotograbado, la placa lleva tu foto en lugar del mensaje.</p>
-                )}
-                {paso.tipo === "grabado" && !sinGrabado && (
-                  <div className="mt-5 space-y-5">
-                    {paso.campos.map((c) => (
-                      <CampoTexto
-                        key={c.clave}
-                        campo={c}
-                        valor={textos[c.clave] ?? ""}
-                        onChange={(v) => setTextos((t) => ({ ...t, [c.clave]: v }))}
-                      />
-                    ))}
-                    <div className="md:hidden">
-                      <VistaGrabado campos={paso.campos} textos={textos} letra={letra} metal={metal} diseno={diseno} />
-                    </div>
-                    <div>
-                      <p className="mb-2.5 text-label text-tinta-2">Letra</p>
-                      <div className="flex flex-wrap gap-2">
-                        {LETRAS.map((l) => (
-                          <button
-                            key={l.id}
-                            onClick={() => setLetra(l.id)}
-                            aria-pressed={letra === l.id}
-                            className={cn(
-                              "h-11 rounded-full px-5 text-[19px] transition-[box-shadow,background-color] duration-(--duracion-rapida)",
-                              letra === l.id
-                                ? "bg-blanco shadow-[inset_0_0_0_1.5px_var(--tinta)]"
-                                : "bg-blanco shadow-[inset_0_0_0_1px_var(--neutro-borde)] hover:shadow-[inset_0_0_0_1px_var(--neutro-fuerte)]",
-                            )}
-                            style={{ fontFamily: l.css }}
-                          >
-                            {l.nombre}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                )}
-                {paso.tipo === "extras" && (
-                  <div className="mt-5 space-y-3">
-                    {catalogoExtras.map((e) => (
-                      <OpcionExtra
-                        key={e.clave}
-                        extra={e}
-                        precio={pieza.extras[e.clave].precio}
-                        elegido={elegidos[e.clave]}
-                        onAlternar={() => alternarExtra(e)}
-                        onCambiar={(c) => setElegidos((x) => ({ ...x, [e.clave]: { ...x[e.clave], ...c } }))}
-                        foto={e.foto ? fotoExtra : undefined}
-                        onFoto={elegirFotoExtra}
-                        onQuitarFoto={() => setFotoExtra({ estado: "vacio" })}
-                      />
-                    ))}
-                  </div>
-                )}
-                {paso.tipo === "diseno" && (
-                  <div className="mt-5 grid grid-cols-4 gap-2.5 sm:grid-cols-5">
-                    <button
-                      onClick={() => setDiseno(null)}
-                      aria-pressed={diseno === null}
-                      className={cn(
-                        "grid aspect-square place-items-center rounded-md bg-blanco text-caption text-tinta-2 transition-shadow duration-(--duracion-rapida)",
-                        diseno === null ? "shadow-[inset_0_0_0_1.5px_var(--tinta)]" : "shadow-[inset_0_0_0_1px_var(--neutro-borde)] hover:shadow-[inset_0_0_0_1px_var(--neutro-fuerte)]",
-                      )}
-                    >
-                      Sin diseño
-                    </button>
-                    {pieza.disenos.map((d) => (
-                      <button
-                        key={d.url}
-                        onClick={() => setDiseno(d.url)}
-                        aria-pressed={diseno === d.url}
-                        aria-label={`Ilustración ${d.nombre.replace(/\D+/g, " ").trim()}`}
-                        className={cn(
-                          "relative aspect-square overflow-hidden rounded-md bg-blanco transition-shadow duration-(--duracion-rapida)",
-                          diseno === d.url ? "shadow-[inset_0_0_0_1.5px_var(--tinta)]" : "shadow-[inset_0_0_0_1px_var(--neutro-borde)] hover:shadow-[inset_0_0_0_1px_var(--neutro-fuerte)]",
-                        )}
-                      >
-                        <Image src={d.url} alt="" fill sizes="96px" className="object-contain p-2" />
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {paso.tipo === "fotos" && (
-                  <div className="mt-5">
-                    <div className={cn("grid grid-cols-2 gap-3 transition-opacity duration-(--duracion-base)", fotosPorWhatsApp && "opacity-35")}>
-                      {slots.map((s, j) => (
-                        <RanuraFoto
-                          key={j}
-                          n={j + 1}
-                          slot={s}
-                          desactivada={fotosPorWhatsApp}
-                          onElegir={(f) => elegirFoto(j, f)}
-                          onQuitar={() => setSlots((x) => x.map((y, k) => (k === j ? { estado: "vacio" } : y)))}
-                        />
-                      ))}
-                    </div>
-                    <label className="mt-4 flex cursor-pointer items-center gap-3 text-caption text-tinta-2">
-                      <input
-                        type="checkbox"
-                        checked={fotosPorWhatsApp}
-                        onChange={(e) => setFotosPorWhatsApp(e.target.checked)}
-                        className="size-4 accent-[var(--tinta)]"
-                      />
-                      Prefiero enviarlas por WhatsApp después de pagar.
-                    </label>
+              <li key={paso.tipo} id={`paso-${i}`} className="scroll-mt-20 scroll-mb-32 border-t border-neutro-borde">
+                {!abiertoEste ? (
+                  <button
+                    onClick={() => esteHecho && setAbierto(i)}
+                    disabled={futuro}
+                    className="flex w-full items-center justify-between gap-4 py-5 text-left"
+                  >
+                    <span className={cn("shrink-0 text-title transition-colors duration-(--duracion-base)", futuro && "text-tinta-3/50")}>{tema}</span>
+                    {esteHecho && (
+                      <span className="flex min-w-0 items-center gap-4 text-body">
+                        <span className="truncate text-tinta-2">{resumenPaso(paso)}</span>
+                        <span className="shrink-0 text-caption text-granate">Cambiar</span>
+                      </span>
+                    )}
+                  </button>
+                ) : (
+                  <div className="animate-[revelar_var(--duracion-base)_var(--ease-entrar)_both] pt-6 pb-8">
+                    <Pregunta texto={paso.pregunta} />
+                    {cuerpoPaso(paso, i)}
+                    {paso.tipo !== "metal" && (
+                      <Boton variante="secundario" className="mt-6" onClick={() => confirmar(i)} disabled={!completo(paso)}>
+                        Continuar
+                      </Boton>
+                    )}
                   </div>
                 )}
               </li>
@@ -347,14 +411,18 @@ export function Configurador({ pieza }: { pieza: PiezaViva }) {
         </ol>
 
         {/* Summary and the single primary action of the page. */}
-        <div className="sticky bottom-0 -mx-5 border-t border-neutro-borde bg-porcelana/90 px-5 py-4 backdrop-blur-xl md:static md:mx-0 md:mt-2 md:bg-transparent md:px-0 md:py-8 md:backdrop-blur-none">
+        <div className="sticky bottom-0 -mx-5 border-t border-neutro-borde bg-porcelana px-5 py-4 md:mx-0 md:border-t-0 md:px-0 md:py-6">
           <div className="flex items-center justify-between gap-4">
             <div className="min-w-0">
               <p className="text-body-lg">
                 <Precio valor={valor} />
               </p>
               <p className="truncate text-caption text-tinta-3">
-                {listo ? "Lista para tu bolsa." : `Falta: ${pieza.pasos[actual]?.pregunta.split(".")[0].toLowerCase() ?? "un momento"}`}
+                {listo
+                  ? "Lista para tu bolsa."
+                  : pieza.pasos[actual] && completo(pieza.pasos[actual])
+                    ? "Toca Continuar para seguir."
+                    : `Falta: ${pieza.pasos[actual]?.pregunta.split(".")[0].toLowerCase() ?? "un momento"}`}
               </p>
             </div>
             <Boton onClick={alAgregar} disabled={!listo || agregando} className="shrink-0">
@@ -411,12 +479,14 @@ function VistaGrabado({
   letra,
   metal,
   diseno,
+  compacta,
 }: {
   campos: CampoGrabado[];
   textos: Textos;
   letra: LetraId;
   metal: MetalId | null;
   diseno?: string | null;
+  compacta?: boolean;
 }) {
   const [pasada, setPasada] = useState(0);
   const escrito = campos.map((c) => textos[c.clave] ?? "").join("\n");
@@ -426,18 +496,19 @@ function VistaGrabado({
     return () => clearTimeout(t);
   }, [escrito, letra]);
 
-  const hayTexto = campos.some((c) => textos[c.clave]?.trim());
   const fuente = LETRAS.find((l) => l.id === letra)!.css;
   const oscuro = metal === "negro";
 
   return (
-    <div className="mt-6 rounded-lg bg-blanco p-5 shadow-[inset_0_0_0_1px_var(--neutro-borde)]">
-      <p className="text-label text-tinta-2">Así se lee tu grabado</p>
-      <div className={cn("mt-3 grid gap-3", campos.length > 1 && "grid-cols-2")}>
+    <div className="w-full">
+      <div className={cn("grid gap-4", campos.length > 1 && "grid-cols-2")}>
         {campos.map((c) => (
           <div
             key={c.clave}
-            className="@container relative grid min-h-24 place-items-center overflow-hidden rounded-md px-4 py-5 text-center"
+            className={cn(
+              "@container relative grid place-items-center overflow-hidden px-5 py-6 text-center",
+              compacta ? "min-h-28 rounded-lg" : "aspect-[4/5] rounded-xl shadow-[0_18px_40px_rgb(27_22_18/0.18)]",
+            )}
             style={{ background: metal ? METALES[metal].muestra : "var(--metal-plata)" }}
           >
             <span
@@ -463,7 +534,6 @@ function VistaGrabado({
           </div>
         ))}
       </div>
-      {!hayTexto && <p className="mt-3 text-caption text-tinta-3">Escribe tu frase y la verás aquí.</p>}
     </div>
   );
 }
