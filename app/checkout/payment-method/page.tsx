@@ -1,10 +1,6 @@
-import { redirect } from "next/navigation";
+import { permanentRedirect } from "next/navigation";
 
-/*
- * The payment method is now chosen on the checkout page itself. This route used to read
- * Mercado Pago's URL from the address bar and redirect to it (an open redirect); it now only sends
- * old links back to checkout.
- */
+/* The store no longer sells online: pieces are customized and ordered on WhatsApp. */
 export default function MetodoDePago() {
-  redirect("/cart");
+  permanentRedirect("/coleccion");
 }

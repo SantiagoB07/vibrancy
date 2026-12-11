@@ -1,6 +1,6 @@
 /*
  * Every piece Vibrancy sells, described as configuration. The product page, the catalog card, the
- * bag and the order read from here, so a new piece is a new entry, not a new component
+ * admin and the order read from here, so a new piece is a new entry, not a new component
  * (DESIGN.md › Producto). Prices, names and variants still come from Supabase; this file only says
  * how a piece is shown and what the customer is asked.
  */
@@ -61,7 +61,7 @@ export type Paso =
 
 export interface Pieza {
   id: number;
-  /** Short name for titles and the bag. The long Supabase title stays for the order. */
+  /** Short name for titles and the order. The long Supabase title stays for the order. */
   nombre: string;
   /** One line under the name: what it is for, not what it is made of. */
   promesa: string;

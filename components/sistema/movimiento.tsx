@@ -6,7 +6,7 @@
  *   Revelar      content enters the viewport once
  *   Responder    a control answers a press or hover (CSS only, see `responder` class names)
  *   Transformar  something changes in place: metal, price, caption
- *   Continuar    the same piece travels between places (vuelo a la bolsa, view transitions)
+ *   Continuar    the same piece travels between places (view transitions)
  *   Brillar      a single shine across metal when its material changes
  */
 
@@ -101,38 +101,4 @@ export function TextoCambiante({ texto, className }: { texto: string; className?
       </span>
     </span>
   );
-}
-
-/**
- * Continuar: a copy of `origen` flies in an arc to `destino` and fades as it lands.
- * Resolves when it lands so the bag can answer right then.
- */
-export function volar(origen: HTMLElement, destino: HTMLElement): Promise<void> {
-  if (reduceMovimiento()) return Promise.resolve();
-  const a = origen.getBoundingClientRect();
-  const b = destino.getBoundingClientRect();
-  const copia = origen.cloneNode(true) as HTMLElement;
-  Object.assign(copia.style, {
-    position: "fixed",
-    left: `${a.left}px`,
-    top: `${a.top}px`,
-    width: `${a.width}px`,
-    height: `${a.height}px`,
-    margin: "0",
-    zIndex: "100",
-    pointerEvents: "none",
-  });
-  document.body.appendChild(copia);
-  const dx = b.left + b.width / 2 - (a.left + a.width / 2);
-  const dy = b.top + b.height / 2 - (a.top + a.height / 2);
-  const s = Math.max(0.08, Math.min(b.width / a.width, 0.2));
-  const anim = copia.animate(
-    [
-      { transform: "translate(0,0) scale(1)", opacity: 1 },
-      { transform: `translate(${dx * 0.45}px, ${dy * 0.45 - 90}px) scale(${(1 + s) / 2})`, opacity: 1, offset: 0.55 },
-      { transform: `translate(${dx}px, ${dy}px) scale(${s})`, opacity: 0.2 },
-    ],
-    { duration: 900, easing: "cubic-bezier(0.65, 0, 0.35, 1)" },
-  );
-  return anim.finished.then(() => copia.remove()).catch(() => copia.remove());
 }

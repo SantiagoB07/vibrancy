@@ -16,7 +16,7 @@ export default async function Coleccion() {
       <Revelar>
         <h1 className="text-display md:text-hero">Colección.</h1>
         <p className="mt-4 max-w-[44ch] text-body-lg text-tinta-2">
-          Elige una pieza y personalízala. Ves el resultado antes de pagar.
+          Elige una pieza y personalízala con nosotros por WhatsApp.
         </p>
       </Revelar>
 

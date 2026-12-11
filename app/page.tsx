@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { cargarCatalogo } from "@/lib/catalogo";
+import { SOCIAL_LINKS } from "@/lib/constants";
 import { BotonEnlace } from "@/components/sistema/boton";
 import { Revelar } from "@/components/sistema/movimiento";
 import { TarjetaPieza } from "@/components/sistema/tarjeta-pieza";
@@ -11,7 +12,7 @@ const STORAGE = "https://gjkmnrzeezoccbyqqeho.supabase.co/storage/v1/object/publ
 
 const pasos = [
   { n: "1", t: "Elige la pieza.", d: "Relicarios, dijes y placas en acero inoxidable, resistentes al agua y al uso diario." },
-  { n: "2", t: "Cuéntanos tu historia.", d: "Una frase, una fecha, dos fotos. Ves cómo queda mientras escribes." },
+  { n: "2", t: "Cuéntanos tu historia.", d: "Escríbenos por WhatsApp: una frase, una fecha, dos fotos." },
   { n: "3", t: "La grabamos para ti.", d: "La grabamos en Colombia y te la enviamos a casa." },
 ];
 
@@ -42,7 +43,7 @@ export default async function Inicio() {
           className="mt-8 flex animate-revelar items-center justify-center gap-6"
           style={{ animationDelay: "360ms" }}
         >
-          <BotonEnlace href="/producto/1">Diseñar el mío</BotonEnlace>
+          <BotonEnlace href="/producto/1">Ver el relicario</BotonEnlace>
           <Link href="/coleccion" className="text-body text-oro-claro transition-colors duration-(--duracion-rapida) hover:text-tinta-inversa">
             Ver colección ›
           </Link>
@@ -100,10 +101,13 @@ export default async function Inicio() {
           <Revelar>
             <h2 className="mx-auto max-w-[14ch] text-headline md:text-display">Un regalo que no se olvida.</h2>
             <p className="mx-auto mt-4 max-w-[40ch] text-body-lg text-tinta-2">
-              Paga con Mercado Pago o transferencia, y recíbela en toda Colombia.
+              Personalízala con nosotros por WhatsApp y recíbela en toda Colombia.
             </p>
             <div className="mt-8 flex justify-center gap-3">
-              <BotonEnlace href="/coleccion">Empezar</BotonEnlace>
+              <BotonEnlace href="/coleccion">Ver colección</BotonEnlace>
+              <BotonEnlace href={SOCIAL_LINKS.WHATSAPP} variante="secundario" target="_blank" rel="noopener noreferrer">
+                Escribir por WhatsApp
+              </BotonEnlace>
             </div>
           </Revelar>
         </section>

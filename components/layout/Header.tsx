@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { SOCIAL_LINKS } from "@/lib/constants";
-import { useBolsa } from "@/components/sistema/bolsa";
 import { cn } from "@/lib/utils";
 
 const enlaces = [
@@ -22,7 +21,6 @@ export function Header() {
   const ruta = usePathname();
   const [bajo, setBajo] = useState(false);
   const [menu, setMenu] = useState(false);
-  const { cantidad, abrir, iconoRef, latido } = useBolsa();
   const sobreNoche = ruta === "/" && !bajo;
 
   useEffect(() => {
@@ -63,29 +61,11 @@ export function Header() {
             rel="noopener noreferrer"
             className="opacity-80 transition-opacity duration-(--duracion-rapida) hover:opacity-100"
           >
-            Ayuda
+            WhatsApp
           </a>
         </nav>
 
         <div className="flex items-center gap-1">
-          <button
-            ref={iconoRef}
-            onClick={abrir}
-            key={latido}
-            className={cn(
-              "relative grid size-10 place-items-center rounded-full transition-colors duration-(--duracion-rapida)",
-              sobreNoche ? "hover:bg-white/10" : "hover:bg-neutro-hover",
-              latido > 0 && "latido",
-            )}
-            aria-label={cantidad ? `Abrir la bolsa, ${cantidad} piezas` : "Abrir la bolsa"}
-          >
-            <IconoBolsa />
-            {cantidad > 0 && (
-              <span className="absolute top-1 right-0.5 grid h-4 min-w-4 animate-[revelar_var(--duracion-base)_var(--ease-entrar)_both] place-items-center rounded-full bg-granate px-1 text-[10px] leading-none font-medium text-blanco tabular-nums">
-                {cantidad}
-              </span>
-            )}
-          </button>
           <button
             className="grid size-10 place-items-center rounded-full md:hidden"
             onClick={() => setMenu((v) => !v)}
@@ -112,7 +92,7 @@ export function Header() {
 
       {menu && (
         <nav className="h-[calc(100dvh-56px)] bg-porcelana px-5 pt-6 text-tinta md:hidden">
-          {[...enlaces, { href: SOCIAL_LINKS.WHATSAPP, label: "Ayuda" }].map((e, i) => (
+          {[...enlaces, { href: SOCIAL_LINKS.WHATSAPP, label: "WhatsApp" }].map((e, i) => (
             <Link
               key={e.href}
               href={e.href}
@@ -128,11 +108,3 @@ export function Header() {
   );
 }
 
-function IconoBolsa() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden>
-      <path d="M5 8h14l-1 12.5a1 1 0 0 1-1 .9H7a1 1 0 0 1-1-.9L5 8Z" />
-      <path d="M9 10V6.5a3 3 0 0 1 6 0V10" />
-    </svg>
-  );
-}

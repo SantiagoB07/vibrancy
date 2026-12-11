@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cargarCatalogo, cargarPieza } from "@/lib/catalogo";
 import { imagenDe } from "@/lib/piezas";
-import { Configurador } from "@/components/sistema/configurador";
+import { FichaPieza } from "@/components/sistema/ficha-pieza";
 import { Revelar } from "@/components/sistema/movimiento";
 import { TarjetaPieza } from "@/components/sistema/tarjeta-pieza";
 
@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 const detalles = [
   ["Material", "Acero inoxidable"],
   ["Envío", "A toda Colombia"],
-  ["Pago", "Mercado Pago o transferencia"],
+  ["Personalización", "Por WhatsApp"],
 ];
 
 export default async function Producto({ params }: Props) {
@@ -40,7 +40,7 @@ export default async function Producto({ params }: Props) {
 
   return (
     <>
-      <Configurador pieza={pieza} />
+      <FichaPieza pieza={pieza} />
 
       <section className="bg-lino">
         <div className="mx-auto grid max-w-[1200px] gap-10 px-5 py-20 md:grid-cols-[1fr_2fr] md:px-8">
