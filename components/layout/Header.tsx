@@ -3,14 +3,22 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { SECCIONES } from "@/lib/catalogo";
 import { SOCIAL_LINKS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
 const enlaces = [
   { href: "/coleccion", label: "Colección" },
-  { href: "/coleccion#relicarios", label: "Relicarios" },
-  { href: "/coleccion#dijes", label: "Dijes" },
-  { href: "/coleccion#mascotas", label: "Mascotas" },
+  { href: "/coleccion/joyeria", label: "Dijes" },
+  { href: "/coleccion/llaveros", label: "Llaveros" },
+  { href: "/coleccion/esclavas-y-manillas", label: "Esclavas" },
+  { href: "/coleccion#combos-de-accesorios", label: "Combos" },
+];
+
+/* On a phone the menu has room for every section. */
+const enlacesMenu = [
+  { href: "/coleccion", label: "Colección" },
+  ...SECCIONES.map((s) => ({ href: `/coleccion/${s.slug}`, label: s.nombre })),
 ];
 
 /*
@@ -91,12 +99,12 @@ export function Header() {
       </div>
 
       {menu && (
-        <nav className="h-[calc(100dvh-56px)] bg-porcelana px-5 pt-6 text-tinta md:hidden">
-          {[...enlaces, { href: SOCIAL_LINKS.WHATSAPP, label: "WhatsApp" }].map((e, i) => (
+        <nav className="h-[calc(100dvh-56px)] overflow-y-auto bg-porcelana px-5 pt-4 pb-10 text-tinta md:hidden">
+          {[...enlacesMenu, { href: SOCIAL_LINKS.WHATSAPP, label: "WhatsApp" }].map((e, i) => (
             <Link
               key={e.href}
               href={e.href}
-              className="block animate-revelar py-3 text-headline"
+              className="block animate-revelar py-2 text-title"
               style={{ animationDelay: `calc(var(--revelar-escalon) * ${i})` }}
             >
               {e.label}

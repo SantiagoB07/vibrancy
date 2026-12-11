@@ -14,7 +14,7 @@ viven en `design/tokens.css`; este documento dice cuándo usarlos.
   es una composición de primitivas; si no alcanza, se discute la primitiva que falta antes de
   inventar una excepción.
 - **Probar contra todos los casos.** Una primitiva se prueba contra las features conocidas
-  (inicio, catálogo, producto, personalizador, bolsa, checkout, seguimiento del pedido) y contra
+  (inicio, colección, sección, producto, seguimiento del pedido) y contra
   una que nadie ha pedido todavía. La tabla muestra si sirve a más de un caso.
 - **Coherencia al crecer.** Cada adición se revisa por lo que le cuesta al conjunto: carga mental,
   casos borde y consistencia. Si una feature necesita su propio color, letra, curva o patrón de
@@ -86,20 +86,16 @@ primitivas:
 
 ## Producto
 
-- **Un caso nuevo es configuración.** Una pieza es una entrada en `lib/piezas.ts` (qué se pregunta
-  y cómo se muestra); precio, nombre y metales vienen de Supabase. Agregar una pieza nunca crea un
-  componente. El paso siguiente es mover `lib/piezas.ts` a la base de datos para no depender de un
-  despliegue.
-- **Pasos que existen:** `metal`, `grabado`, `fotos`, `extras` (complementos con precio en
-  `product_addons`, con color, texto o foto) y `diseno` (ilustraciones de un bucket). Una pieza nueva
-  combina estos pasos; un paso nuevo se agrega al personalizador una vez y queda para todas.
-- **Una sola primitiva de personalización.** Todas las piezas usan el mismo personalizador:
-  imagen fija y decisiones en lista vertical, cada una se habilita al tomar la anterior, precio
-  siempre visible abajo.
-- **Preguntar en el momento.** Cada paso es una pregunta corta ("¿Qué quieres decir?") con sus
-  opciones y su costo al lado; nada se esconde detrás de pestañas.
-- **Confianza antes de pagar.** Envío, tiempo de entrega y "apruebas el diseño antes de
-  fabricarlo" se ven antes del botón de pago, no después.
+- **La tienda es un catálogo.** Se elige la pieza en la web y se personaliza y se paga por
+  WhatsApp. Cada vista tiene una sola acción granate: "Personalizar por WhatsApp" (o "Ver
+  colección" en el inicio), con el mensaje ya escrito.
+- **Un producto nuevo es configuración.** Una entrada en `lib/catalogo.ts`, dentro de su sección;
+  nunca un componente nuevo. Las fotos son rutas en `fotos`; mientras no hay foto, el escenario
+  muestra el nombre sobre lino.
+- **Secciones, no una sola pieza.** El inicio abre con la marca y las secciones; ninguna pieza
+  domina la entrada.
+- **Confianza antes de escribir.** Tiempo de entrega y envíos (`ENTREGA`) se ven en inicio,
+  sección y producto. Comisiones y condiciones internas del equipo comercial nunca van en la web.
 
 ## Dónde vive
 
@@ -108,8 +104,6 @@ primitivas:
 | Tokens (color, tipo, radios, movimiento) | `design/tokens.css` |
 | Primitivas de movimiento | `components/sistema/movimiento.tsx` |
 | Botones | `components/sistema/boton.tsx` |
-| Bolsa: agregar, vuelo, cajón | `components/sistema/bolsa.tsx` |
-| Personalizador único | `components/sistema/configurador.tsx` |
-| Tarjeta de catálogo | `components/sistema/tarjeta-pieza.tsx` |
-| Piezas como configuración | `lib/piezas.ts` + `lib/catalogo.ts` |
-| Subida de fotos (un solo lugar) | `lib/fotos.ts` |
+| Escenario, tarjetas y entrega | `components/sistema/catalogo.tsx` |
+| Catálogo: secciones, productos, precios | `lib/catalogo.ts` |
+| Piezas de pedidos anteriores (admin) | `lib/piezas.ts` |

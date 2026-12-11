@@ -9,8 +9,8 @@ const defaultUrl = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` 
 
 export const metadata: Metadata = {
   metadataBase: new URL(defaultUrl),
-  title: { default: "Vibrancy · Joyería personalizada", template: "%s · Vibrancy" },
-  description: "Relicarios, dijes y placas grabados con tu historia. Hechos en Colombia.",
+  title: { default: "Vibrancy · Arte hecho con amor", template: "%s · Vibrancy" },
+  description: "Joyería, llaveros y regalos personalizados, grabados en Colombia. Pide el tuyo por WhatsApp.",
 };
 
 /* The only UI typeface (DESIGN.md › Tipografía). */
