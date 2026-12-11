@@ -12,7 +12,7 @@ export function AppLayout({ children, secciones }: { children: ReactNode; seccio
     <>
       <Header secciones={secciones} />
       <main className="min-h-screen">{children}</main>
-      <Footer secciones={secciones} />
+      <Footer />
     </>
   );
 }

@@ -37,11 +37,10 @@ export default async function Coleccion() {
 
       {secciones.map((s) => (
         <section key={s.slug} id={s.slug} className="scroll-mt-24 pt-24">
-          <Revelar className="mb-8 flex items-end justify-between gap-6">
-            <h2 className="text-headline">{s.titulo}</h2>
-            <Link href={`/coleccion/${s.slug}`} className="hidden shrink-0 text-body text-granate hover:text-granate-hover md:block">
-              Ver sección ›
-            </Link>
+          <Revelar className="mb-8">
+            <h2 className="text-headline">
+              <Link href={`/coleccion/${s.slug}`} className="hover:text-granate">{s.titulo}</Link>
+            </h2>
           </Revelar>
           <GrillaProductos productos={s.productos} />
         </section>

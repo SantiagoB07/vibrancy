@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { SOCIAL_LINKS } from "@/lib/constants";
+import { EnlaceWhatsApp } from "@/components/sistema/whatsapp";
 import { cn } from "@/lib/utils";
 
 const enlaces = [
@@ -63,14 +64,13 @@ export function Header({ secciones }: { secciones: EnlaceSeccion[] }) {
               {e.label}
             </Link>
           ))}
-          <a
-            href={SOCIAL_LINKS.WHATSAPP}
-            target="_blank"
-            rel="noopener noreferrer"
+          <EnlaceWhatsApp
+            texto="Hola, quiero personalizar un regalo."
+            origen="inicio"
             className="opacity-80 transition-opacity duration-(--duracion-rapida) hover:opacity-100"
           >
             WhatsApp
-          </a>
+          </EnlaceWhatsApp>
         </nav>
 
         <div className="flex items-center gap-1">

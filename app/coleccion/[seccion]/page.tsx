@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cargarCatalogo, precio, seccionPorSlug } from "@/lib/catalogo";
 import { GrillaProductos } from "@/components/sistema/catalogo";
@@ -35,10 +34,7 @@ export default async function PaginaSeccion({ params }: Props) {
       />
       <div className="mx-auto max-w-[1200px] px-5 pt-32 pb-24 md:px-8 md:pt-40">
         <Revelar>
-          <Link href="/coleccion" className="text-caption text-tinta-3 hover:text-tinta">
-            Colección ›
-          </Link>
-          <h1 className="mt-3 text-display md:text-hero">{s.titulo}</h1>
+          <h1 className="text-display md:text-hero">{s.titulo}</h1>
         </Revelar>
 
         <GrillaProductos productos={s.productos} className="mt-14" />
