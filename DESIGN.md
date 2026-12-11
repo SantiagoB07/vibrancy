@@ -93,8 +93,10 @@ primitivas:
   (`catalogo_secciones`, `catalogo_productos`, bucket `catalogo`) y se cambian en `/admin/catalogo`,
   sin desplegar. Un producto nuevo nunca crea un componente. Mientras no hay foto, el escenario
   queda en lino, sin texto.
-- **Secciones, no una sola pieza.** El inicio abre con la marca y las secciones; ninguna pieza
-  domina la entrada.
+- **Secciones, no una sola pieza.** El inicio abre con la marca; ninguna pieza domina la entrada.
+- **La historia se cuenta con las piezas.** Entre la marca y las secciones, el inicio tiene tres
+  capítulos (`CAPITULOS` en `app/page.tsx`): una foto de producto, un título y una sola línea
+  cada uno. Nada de párrafos.
 - **Texto mínimo.** Cada vista muestra nombre, precio y una acción; nada de lemas, introducciones
   ni párrafos explicativos. El producto lleva una sola línea de entrega bajo el botón; el detalle
   de entrega y envíos (`ENTREGA`) vive en `llms.txt` y `catalogo.json`. Comisiones y condiciones
