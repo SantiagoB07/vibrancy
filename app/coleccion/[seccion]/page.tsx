@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { cargarCatalogo, ENTREGA, precio, seccionPorSlug } from "@/lib/catalogo";
-import { enlaceWhatsApp } from "@/lib/constants";
-import { BotonEnlace } from "@/components/sistema/boton";
-import { Entrega, GrillaProductos } from "@/components/sistema/catalogo";
+import { cargarCatalogo, precio, seccionPorSlug } from "@/lib/catalogo";
+import { GrillaProductos } from "@/components/sistema/catalogo";
 import { Revelar } from "@/components/sistema/movimiento";
 import { DatosEstructurados } from "@/components/sistema/datos-estructurados";
 import { listaLd, migasLd, PARA_AGENTES, SITIO, urlSeccion } from "@/lib/sitio";
@@ -23,7 +21,6 @@ export default async function PaginaSeccion({ params }: Props) {
   const catalogo = await cargarCatalogo();
   const s = seccionPorSlug(catalogo, (await params).seccion);
   if (!s) notFound();
-  const otras = catalogo.filter((x) => x.slug !== s.slug);
 
   return (
     <>
@@ -42,7 +39,6 @@ export default async function PaginaSeccion({ params }: Props) {
             Colección ›
           </Link>
           <h1 className="mt-3 text-display md:text-hero">{s.titulo}</h1>
-          <p className="mt-4 max-w-[44ch] text-body-lg text-tinta-2">{s.frase}</p>
         </Revelar>
 
         <GrillaProductos productos={s.productos} className="mt-14" />
@@ -60,38 +56,7 @@ export default async function PaginaSeccion({ params }: Props) {
             </dl>
           </Revelar>
         )}
-
-        <Revelar className="mt-16">
-          <BotonEnlace
-            href={enlaceWhatsApp(`Hola, quiero personalizar algo de ${s.nombre.toLowerCase()}.`)}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Personalizar por WhatsApp
-          </BotonEnlace>
-        </Revelar>
       </div>
-
-      <section className="bg-lino">
-        <div className="mx-auto max-w-[1200px] px-5 py-20 md:px-8">
-          <Entrega items={ENTREGA} />
-        </div>
-      </section>
-
-      <nav className="mx-auto max-w-[1200px] px-5 py-20 md:px-8" aria-label="Otras secciones">
-        <h2 className="text-title">Más regalos.</h2>
-        <div className="mt-6 flex flex-wrap gap-2">
-          {otras.map((o) => (
-            <Link
-              key={o.slug}
-              href={`/coleccion/${o.slug}`}
-              className="rounded-full px-4 py-2 text-caption shadow-[inset_0_0_0_1px_var(--neutro-borde)] transition-colors duration-(--duracion-rapida) hover:bg-neutro-hover"
-            >
-              {o.nombre}
-            </Link>
-          ))}
-        </div>
-      </nav>
     </>
   );
 }

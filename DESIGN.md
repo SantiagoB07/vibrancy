@@ -14,7 +14,7 @@ viven en `design/tokens.css`; este documento dice cuándo usarlos.
   es una composición de primitivas; si no alcanza, se discute la primitiva que falta antes de
   inventar una excepción.
 - **Probar contra todos los casos.** Una primitiva se prueba contra las features conocidas
-  (inicio, colección, sección, producto, seguimiento del pedido) y contra
+  (inicio, colección, sección, producto, admin) y contra
   una que nadie ha pedido todavía. La tabla muestra si sirve a más de un caso.
 - **Coherencia al crecer.** Cada adición se revisa por lo que le cuesta al conjunto: carga mental,
   casos borde y consistencia. Si una feature necesita su propio color, letra, curva o patrón de
@@ -95,8 +95,10 @@ primitivas:
   muestra el nombre sobre lino.
 - **Secciones, no una sola pieza.** El inicio abre con la marca y las secciones; ninguna pieza
   domina la entrada.
-- **Confianza antes de escribir.** Tiempo de entrega y envíos (`ENTREGA`) se ven en inicio,
-  sección y producto. Comisiones y condiciones internas del equipo comercial nunca van en la web.
+- **Texto mínimo.** Cada vista muestra nombre, precio y una acción; nada de lemas, introducciones
+  ni párrafos explicativos. El producto lleva una sola línea de entrega bajo el botón; el detalle
+  de entrega y envíos (`ENTREGA`) vive en `llms.txt` y `catalogo.json`. Comisiones y condiciones
+  internas del equipo comercial nunca van en la web.
 
 ## Dónde vive
 
@@ -105,8 +107,9 @@ primitivas:
 | Tokens (color, tipo, radios, movimiento) | `design/tokens.css` |
 | Primitivas de movimiento | `components/sistema/movimiento.tsx` |
 | Botones | `components/sistema/boton.tsx` |
-| Escenario, tarjetas y entrega | `components/sistema/catalogo.tsx` |
+| Escenario y tarjetas | `components/sistema/catalogo.tsx` |
+| Enlace a WhatsApp (con conteo de clics) | `components/sistema/whatsapp.tsx` |
+| Imágenes para compartir | `lib/og.tsx` |
 | Catálogo: lectura y tipos | `lib/catalogo.ts` (datos en Supabase, esquema en `supabase/catalogo.sql`) |
 | Panel del catálogo | `app/admin/catalogo/` |
 | Vistas para agentes (llms.txt, JSON, schema.org) | `lib/sitio.ts` |
-| Piezas de pedidos anteriores (admin) | `lib/piezas.ts` |

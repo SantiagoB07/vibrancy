@@ -27,8 +27,34 @@ export const Area = (props: ComponentProps<"textarea">) => (
   <textarea rows={3} {...props} className={cn(estiloCampo, "resize-y", props.className)} />
 );
 
-const MAX_MB = 10;
-const TIPOS = ["image/jpeg", "image/png", "image/webp", "image/avif"];
+const MAX_MB = 25;
+const LADO_MAX = 2000;
+
+/**
+ * Phone photos weigh 5–10 MB; the store needs about 300 KB. Every photo is resized to at most
+ * 2000 px on its longest side and saved as JPEG on white (the store shows it multiplied over lino,
+ * so white reads as the background). JPEG also keeps share previews working: they can't draw WebP.
+ */
+async function prepararFoto(archivo: File): Promise<File> {
+  let imagen: ImageBitmap;
+  try {
+    imagen = await createImageBitmap(archivo);
+  } catch {
+    throw new Error(`${archivo.name}: este navegador no puede abrir ese formato. Usa JPG o PNG.`);
+  }
+  const escala = Math.min(1, LADO_MAX / Math.max(imagen.width, imagen.height));
+  const lienzo = document.createElement("canvas");
+  lienzo.width = Math.round(imagen.width * escala);
+  lienzo.height = Math.round(imagen.height * escala);
+  const ctx = lienzo.getContext("2d")!;
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, lienzo.width, lienzo.height);
+  ctx.drawImage(imagen, 0, 0, lienzo.width, lienzo.height);
+  imagen.close();
+  const blob = await new Promise<Blob | null>((ok) => lienzo.toBlob(ok, "image/jpeg", 0.86));
+  if (!blob) throw new Error(`${archivo.name}: no se pudo preparar la foto.`);
+  return new File([blob], archivo.name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" });
+}
 
 /**
  * The product's photos. Uploads go straight from the browser to the public `catalogo` bucket with
@@ -47,13 +73,13 @@ export function EditorFotos({ inicial, carpeta }: { inicial: string[]; carpeta: 
     setSubiendo((n) => n + lista.length);
     for (const archivo of lista) {
       try {
-        if (!TIPOS.includes(archivo.type)) throw new Error(`${archivo.name}: usa JPG, PNG o WebP.`);
+        if (!archivo.type.startsWith("image/")) throw new Error(`${archivo.name}: no es una foto.`);
         if (archivo.size > MAX_MB * 1024 * 1024) throw new Error(`${archivo.name}: pesa más de ${MAX_MB} MB.`);
-        const ext = archivo.name.split(".").pop()?.toLowerCase() || "jpg";
-        const ruta = `${aSlug(carpeta) || "producto"}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
-        const { error } = await supabase.storage.from(BUCKET_CATALOGO).upload(ruta, archivo, {
+        const foto = await prepararFoto(archivo);
+        const ruta = `${aSlug(carpeta) || "producto"}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
+        const { error } = await supabase.storage.from(BUCKET_CATALOGO).upload(ruta, foto, {
           cacheControl: "31536000",
-          contentType: archivo.type,
+          contentType: "image/jpeg",
         });
         if (error) throw new Error(`${archivo.name}: ${error.message}`);
         const { data } = supabase.storage.from(BUCKET_CATALOGO).getPublicUrl(ruta);
@@ -118,14 +144,14 @@ export function EditorFotos({ inicial, carpeta }: { inicial: string[]; carpeta: 
       <input
         ref={entrada}
         type="file"
-        accept={TIPOS.join(",")}
+        accept="image/*"
         multiple
         hidden
         onChange={(e) => subir(e.target.files)}
       />
       <p className="mt-2 text-caption text-tinta-3">
-        La primera es la portada. Fondo claro y misma luz en todas. Máx. {MAX_MB} MB por foto. Los cambios se guardan al
-        tocar Guardar.
+        La primera es la portada. Fondo claro y misma luz en todas. Se achican solas al subirlas. Los cambios se guardan
+        al tocar Guardar.
       </p>
     </div>
   );

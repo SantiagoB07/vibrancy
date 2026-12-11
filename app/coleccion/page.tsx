@@ -20,9 +20,6 @@ export default async function Coleccion() {
       <DatosEstructurados datos={listaLd("Colección Vibrancy", `${SITIO}/coleccion`, secciones.flatMap((s) => s.productos))} />
       <Revelar>
         <h1 className="text-display md:text-hero">Colección.</h1>
-        <p className="mt-4 max-w-[44ch] text-body-lg text-tinta-2">
-          Elige una pieza y personalízala con nosotros por WhatsApp.
-        </p>
       </Revelar>
 
       {/* Section index: jump straight to a kind of gift. */}
@@ -41,10 +38,7 @@ export default async function Coleccion() {
       {secciones.map((s) => (
         <section key={s.slug} id={s.slug} className="scroll-mt-24 pt-24">
           <Revelar className="mb-8 flex items-end justify-between gap-6">
-            <div>
-              <h2 className="text-headline">{s.titulo}</h2>
-              <p className="mt-1 text-body text-tinta-2">{s.frase}</p>
-            </div>
+            <h2 className="text-headline">{s.titulo}</h2>
             <Link href={`/coleccion/${s.slug}`} className="hidden shrink-0 text-body text-granate hover:text-granate-hover md:block">
               Ver sección ›
             </Link>

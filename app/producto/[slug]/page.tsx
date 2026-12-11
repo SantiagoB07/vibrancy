@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
-import { cargarCatalogo, ENTREGA, precio, productoPorSlug, PRODUCTOS_VIEJOS } from "@/lib/catalogo";
-import { CONTACT, enlaceWhatsApp } from "@/lib/constants";
-import { BotonEnlace } from "@/components/sistema/boton";
-import { Entrega, Escenario, GrillaProductos } from "@/components/sistema/catalogo";
+import { cargarCatalogo, precio, productoPorSlug, PRODUCTOS_VIEJOS } from "@/lib/catalogo";
+import { Escenario, GrillaProductos } from "@/components/sistema/catalogo";
+import { EnlaceWhatsApp } from "@/components/sistema/whatsapp";
 import { Revelar } from "@/components/sistema/movimiento";
 import { DatosEstructurados } from "@/components/sistema/datos-estructurados";
 import { mensajePedido, migasLd, PARA_AGENTES, productoLd, SITIO, urlProducto, urlSeccion } from "@/lib/sitio";
@@ -23,7 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: producto.nombre,
     description: `${producto.nombre}, ${precio(producto.precio)}. ${seccion.frase}`,
     alternates: { canonical: `/producto/${producto.slug}`, types: PARA_AGENTES },
-    openGraph: { title: `${producto.nombre} · Vibrancy`, images: producto.fotos.slice(0, 1), url: urlProducto(producto) },
+    openGraph: { title: `${producto.nombre} · Vibrancy`, url: urlProducto(producto) },
   };
 }
 
@@ -93,27 +92,13 @@ export default async function PaginaProducto({ params }: Props) {
           )}
 
           <div className="mt-10">
-            <p className="max-w-[44ch] text-body text-tinta-2">
-              Cuéntanos qué quieres grabar y te ayudamos a personalizarlo por WhatsApp.
-            </p>
-            <BotonEnlace
-              href={enlaceWhatsApp(mensajePedido(producto))}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-6"
-            >
+            <EnlaceWhatsApp texto={mensajePedido(producto)} origen="producto" producto={producto.slug} variante="principal">
               Personalizar por WhatsApp
-            </BotonEnlace>
-            <p className="mt-3 text-caption text-tinta-3">{CONTACT.PHONE}</p>
+            </EnlaceWhatsApp>
+            <p className="mt-3 text-caption text-tinta-3">Entrega en 2 días hábiles · Envío gratis en Bogotá y Soacha</p>
           </div>
         </div>
       </div>
-
-      <section className="bg-lino">
-        <div className="mx-auto max-w-[1200px] px-5 py-20 md:px-8">
-          <Entrega items={ENTREGA} />
-        </div>
-      </section>
 
       {hermanos.length > 0 && (
         <section className="mx-auto max-w-[1200px] px-5 py-24 md:px-8">

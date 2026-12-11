@@ -20,7 +20,7 @@ npm install
 # create .env.local with the variables below (values are in Vercel)
 npm run dev                  # http://localhost:3000
 npm run check                # typecheck + lint: run before every commit
-npm run build                # needs SUPABASE_SERVICE_ROLE_KEY in .env.local
+npm run build
 ```
 
 Environment variables (`.env.local`; never commit it):
@@ -29,9 +29,6 @@ Environment variables (`.env.local`; never commit it):
 | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | `https://gjkmnrzeezoccbyqqeho.supabase.co` |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_OR_ANON_KEY` | Public Supabase key (catalog reads, admin session) |
-| `SUPABASE_SERVICE_ROLE_KEY` | Server only: legacy order routes, admin order view, `npm run build` |
-| `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET` | Legacy Mercado Pago webhook |
-| `RESEND_API_KEY`, `BASE_URL` | Legacy order status emails |
 
 There are no automated tests. Verify UI changes in a browser at phone (390 px) and desktop widths.
 
@@ -45,9 +42,10 @@ There are no automated tests. Verify UI changes in a browser at phone (390 px) a
 | `app/page.tsx`, `app/coleccion/`, `app/producto/[slug]/` | Store pages: home, collection, section, product |
 | `app/llms.txt/`, `app/catalogo.json/`, `app/sitemap.ts`, `app/robots.ts` | Views for agents and crawlers |
 | `app/admin/catalogo/` | Catalog admin: products, prices, photos, sections (server actions in `acciones.ts`) |
-| `app/admin/` (rest), `app/mi-pedido/`, `app/checkout/*`, `app/api/` | Legacy orders from when the store sold online. Keep working; do not extend |
-| `lib/piezas.ts`, `lib/estados.ts`, `lib/email.ts`, `lib/fotos-servidor.ts` | Legacy order support. `lib/estados.ts` also holds `ADMIN_EMAILS` |
-| `components/sistema/` | Design-system primitives: buttons, motion, catalog cards and photo stage |
+| `lib/admin.ts` | `ADMIN_EMAILS` and `esAdmin()` |
+| `lib/og.tsx`, `app/**/opengraph-image.tsx` | Share images (1200×630) for home, sections and products |
+| `next.config.ts` | Redirects from the old store's URLs (`/products`, `/cart`, `/checkout/*`, `/mi-pedido/*`…) |
+| `components/sistema/` | Design-system primitives: buttons, motion, catalog cards and photo stage, `EnlaceWhatsApp` |
 | `components/layout/` | Store header and footer |
 | `design/tokens.css`, `DESIGN.md` | Design tokens and the rules for using them. Read `DESIGN.md` before UI work |
 | `supabase/*.sql` | SQL already applied to production, kept as the record of the schema and policies |
@@ -57,7 +55,11 @@ There are no automated tests. Verify UI changes in a browser at phone (390 px) a
 - The catalog lives in Supabase tables `catalogo_secciones` and `catalogo_productos`; photos in the
   public bucket `catalogo`. Schema, RLS and seed: `supabase/catalogo.sql`. It is edited from
   `/admin/catalogo`, not in code.
-- Only emails in `ADMIN_EMAILS` (`lib/estados.ts`) can open `/admin`. Supabase enforces the same list
+- Every WhatsApp button is `EnlaceWhatsApp` (`components/sistema/whatsapp.tsx`): it logs the click
+  to `catalogo_clics` (anyone inserts, only admins read) and the admin shows the last 30 days.
+- The old online store's tables (orders, cart, payments…) live in the unexposed `legado` schema
+  (`supabase/limpieza.sql`). Do not bring them back.
+- Only emails in `ADMIN_EMAILS` (`lib/admin.ts`) can open `/admin`. Supabase enforces the same list
   in `public.es_admin_catalogo()`; change both together.
 - Store pages are ISR (`revalidate = 60`); admin saves call `revalidatePath` so changes show at once.
 - **There is one Supabase project and it is production.** Local dev reads and writes live data.
@@ -71,6 +73,8 @@ There are no automated tests. Verify UI changes in a browser at phone (390 px) a
 - New products and sections are data (admin or SQL), never new components.
 - Keep the machine-readable views in sync: anything a customer can read on a page should also be in
   `lib/sitio.ts` outputs. Validate JSON-LD with https://validator.schema.org after changing it.
+- Keep copy minimal: names, prices and one action. No taglines, intros or explanatory paragraphs on
+  store pages; longer explanations go only in `llms.txt`.
 - Follow `DESIGN.md`: one granate (primary) action per view, General Sans only, motion from the five
   primitives in `components/sistema/movimiento.tsx`.
 - Don't add `NEXT_PUBLIC_` to secrets. Don't commit `.env*` files.

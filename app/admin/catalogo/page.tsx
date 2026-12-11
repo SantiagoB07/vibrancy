@@ -5,6 +5,8 @@ import { armarCatalogo, precio } from "@/lib/catalogo";
 import { cn } from "@/lib/utils";
 import { cambiarVisible } from "./acciones";
 
+const haceDias = (dias: number) => new Date(Date.now() - dias * 24 * 60 * 60 * 1000).toISOString();
+
 /*
  * The catalog as the shop sells it: section by section, every product with its cover, price and
  * whether the store shows it. Tapping a product opens its form.
@@ -12,9 +14,11 @@ import { cambiarVisible } from "./acciones";
 export default async function AdminCatalogo({ searchParams }: { searchParams: Promise<{ borrado?: string }> }) {
   const { borrado } = await searchParams;
   const supabase = await createClient();
-  const [{ data: secciones, error }, { data: productos }] = await Promise.all([
+  const hace30Dias = haceDias(30);
+  const [{ data: secciones, error }, { data: productos }, { data: clics }] = await Promise.all([
     supabase.from("catalogo_secciones").select("*"),
     supabase.from("catalogo_productos").select("*"),
+    supabase.from("catalogo_clics").select("producto").gte("creado", hace30Dias).limit(10000),
   ]);
 
   if (error)
@@ -27,6 +31,9 @@ export default async function AdminCatalogo({ searchParams }: { searchParams: Pr
   const catalogo = armarCatalogo(secciones ?? [], productos ?? []);
   const total = productos?.length ?? 0;
   const sinFoto = productos?.filter((p) => !p.fotos?.length).length ?? 0;
+  // WhatsApp clicks in the last 30 days, per product slug ("" = from the home page).
+  const clicsPor = new Map<string, number>();
+  for (const c of clics ?? []) clicsPor.set(c.producto ?? "", (clicsPor.get(c.producto ?? "") ?? 0) + 1);
 
   return (
     <>
@@ -35,6 +42,7 @@ export default async function AdminCatalogo({ searchParams }: { searchParams: Pr
           <h1 className="text-headline md:text-display">Catálogo.</h1>
           <p className="mt-2 text-body text-tinta-2">
             {total} productos · {sinFoto} sin foto
+            {clics && ` · ${clics.length} clics a WhatsApp en 30 días`}
           </p>
         </div>
         <Link
@@ -87,6 +95,7 @@ export default async function AdminCatalogo({ searchParams }: { searchParams: Pr
                     <span className="block text-caption text-tinta-3">
                       {p.fotos.length} foto{p.fotos.length === 1 ? "" : "s"}
                       {!p.visible && " · Oculto"}
+                      {clicsPor.has(p.slug) && ` · ${clicsPor.get(p.slug)} clics`}
                     </span>
                   </span>
                   <span className="shrink-0 text-body tabular-nums">{precio(p.precio)}</span>

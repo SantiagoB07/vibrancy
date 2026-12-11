@@ -15,11 +15,9 @@
     "@supabase/supabase-js": "2.57.4",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "mercadopago": "^2.11.0",
     "next": "^16.0.8",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "resend": "^6.6.0",
     "sonner": "^2.0.7",
     "tailwind-merge": "^3.3.0"
   },
