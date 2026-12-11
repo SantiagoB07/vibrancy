@@ -102,11 +102,10 @@ export default async function PaginaProducto({ params }: Props) {
 
       {hermanos.length > 0 && (
         <section className="mx-auto max-w-[1200px] px-5 py-24 md:px-8">
-          <Revelar className="mb-10 flex items-end justify-between gap-6">
-            <h2 className="text-headline">Más de {seccion.nombre.toLowerCase()}.</h2>
-            <Link href={`/coleccion/${seccion.slug}`} className="hidden shrink-0 text-body text-granate hover:text-granate-hover md:block">
-              Ver todo ›
-            </Link>
+          <Revelar className="mb-10">
+            <h2 className="text-headline">
+              <Link href={`/coleccion/${seccion.slug}`} className="hover:text-granate">Más de {seccion.nombre.toLowerCase()} ›</Link>
+            </h2>
           </Revelar>
           <GrillaProductos productos={hermanos} />
         </section>

@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { PARA_AGENTES } from "@/lib/sitio";
 import { cargarCatalogo } from "@/lib/catalogo";
 import { BotonEnlace } from "@/components/sistema/boton";
 import { TarjetaSeccion } from "@/components/sistema/catalogo";
 import { Revelar } from "@/components/sistema/movimiento";
-import { EnlaceWhatsApp } from "@/components/sistema/whatsapp";
 
 export const revalidate = 60;
 export const metadata: Metadata = { alternates: { canonical: "/", types: PARA_AGENTES } };
@@ -30,26 +28,13 @@ export default async function Inicio() {
         >
           Arte hecho con amor.
         </h1>
-        <div className="mt-8 flex animate-revelar items-center justify-center gap-6" style={{ animationDelay: "480ms" }}>
+        <div className="mt-8 flex animate-revelar justify-center" style={{ animationDelay: "480ms" }}>
           <BotonEnlace href="/coleccion">Ver colección</BotonEnlace>
-          <EnlaceWhatsApp
-            texto="Hola, quiero personalizar un regalo."
-            origen="inicio"
-            className="text-body text-oro-claro transition-colors duration-(--duracion-rapida) hover:text-tinta-inversa"
-          >
-            WhatsApp ›
-          </EnlaceWhatsApp>
         </div>
       </section>
 
       {/* Sections: one card per kind of gift. */}
       <section className="mx-auto max-w-[1200px] px-5 py-24 md:px-8 md:py-32">
-        <Revelar className="mb-12 flex items-end justify-between gap-6">
-          <h2 className="text-headline md:text-display">Colección.</h2>
-          <Link href="/coleccion" className="hidden shrink-0 text-body text-granate hover:text-granate-hover md:block">
-            Ver todo ›
-          </Link>
-        </Revelar>
         <div className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
           {secciones.map((s, i) => (
             <Revelar key={s.slug} escalon={i % 3}>

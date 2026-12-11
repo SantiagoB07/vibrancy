@@ -25,7 +25,7 @@ export function Escenario({
 }) {
   return (
     <div className={cn("relative overflow-hidden bg-lino", className)}>
-      {src ? (
+      {src && (
         <Image
           src={src}
           alt={nombre}
@@ -34,10 +34,6 @@ export function Escenario({
           sizes={sizes}
           className="object-contain p-[12%] mix-blend-multiply transition-transform duration-(--duracion-lenta) ease-(--ease-entrar) group-hover:scale-[1.03]"
         />
-      ) : (
-        <div className="absolute inset-0 grid place-items-center p-[14%] text-center">
-          <span className="text-body text-tinta-3/70 sm:text-title">{nombre}</span>
-        </div>
       )}
     </div>
   );

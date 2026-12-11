@@ -92,7 +92,7 @@ primitivas:
 - **El catálogo se edita en el admin.** Secciones, productos, precios y fotos viven en Supabase
   (`catalogo_secciones`, `catalogo_productos`, bucket `catalogo`) y se cambian en `/admin/catalogo`,
   sin desplegar. Un producto nuevo nunca crea un componente. Mientras no hay foto, el escenario
-  muestra el nombre sobre lino.
+  queda en lino, sin texto.
 - **Secciones, no una sola pieza.** El inicio abre con la marca y las secciones; ninguna pieza
   domina la entrada.
 - **Texto mínimo.** Cada vista muestra nombre, precio y una acción; nada de lemas, introducciones
