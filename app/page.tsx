@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { PARA_AGENTES } from "@/lib/sitio";
 import { cargarCatalogo, ENTREGA } from "@/lib/catalogo";
 import { enlaceWhatsApp } from "@/lib/constants";
 import { BotonEnlace } from "@/components/sistema/boton";
@@ -12,6 +14,7 @@ const pasos = [
 ];
 
 export const revalidate = 60;
+export const metadata: Metadata = { alternates: { canonical: "/", types: PARA_AGENTES } };
 
 export default async function Inicio() {
   const secciones = await cargarCatalogo();

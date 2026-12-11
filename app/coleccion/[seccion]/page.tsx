@@ -6,6 +6,8 @@ import { enlaceWhatsApp } from "@/lib/constants";
 import { BotonEnlace } from "@/components/sistema/boton";
 import { Entrega, GrillaProductos } from "@/components/sistema/catalogo";
 import { Revelar } from "@/components/sistema/movimiento";
+import { DatosEstructurados } from "@/components/sistema/datos-estructurados";
+import { listaLd, migasLd, PARA_AGENTES, SITIO, urlSeccion } from "@/lib/sitio";
 
 type Props = { params: Promise<{ seccion: string }> };
 
@@ -14,7 +16,7 @@ export const generateStaticParams = async () => (await cargarCatalogo()).map((s)
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const s = seccionPorSlug(await cargarCatalogo(), (await params).seccion);
-  return s ? { title: s.nombre, description: s.frase } : {};
+  return s ? { title: s.nombre, description: s.frase, alternates: { canonical: `/coleccion/${s.slug}`, types: PARA_AGENTES } } : {};
 }
 
 export default async function PaginaSeccion({ params }: Props) {
@@ -25,6 +27,15 @@ export default async function PaginaSeccion({ params }: Props) {
 
   return (
     <>
+      <DatosEstructurados
+        datos={[
+          listaLd(s.nombre, urlSeccion(s), s.productos),
+          migasLd([
+            { nombre: "Colección", url: `${SITIO}/coleccion` },
+            { nombre: s.nombre, url: urlSeccion(s) },
+          ]),
+        ]}
+      />
       <div className="mx-auto max-w-[1200px] px-5 pt-32 pb-24 md:px-8 md:pt-40">
         <Revelar>
           <Link href="/coleccion" className="text-caption text-tinta-3 hover:text-tinta">

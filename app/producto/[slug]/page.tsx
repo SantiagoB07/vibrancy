@@ -6,6 +6,8 @@ import { CONTACT, enlaceWhatsApp } from "@/lib/constants";
 import { BotonEnlace } from "@/components/sistema/boton";
 import { Entrega, Escenario, GrillaProductos } from "@/components/sistema/catalogo";
 import { Revelar } from "@/components/sistema/movimiento";
+import { DatosEstructurados } from "@/components/sistema/datos-estructurados";
+import { mensajePedido, migasLd, PARA_AGENTES, productoLd, SITIO, urlProducto, urlSeccion } from "@/lib/sitio";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -20,7 +22,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: producto.nombre,
     description: `${producto.nombre}, ${precio(producto.precio)}. ${seccion.frase}`,
-    openGraph: { title: `${producto.nombre} · Vibrancy`, images: producto.fotos.slice(0, 1) },
+    alternates: { canonical: `/producto/${producto.slug}`, types: PARA_AGENTES },
+    openGraph: { title: `${producto.nombre} · Vibrancy`, images: producto.fotos.slice(0, 1), url: urlProducto(producto) },
   };
 }
 
@@ -36,6 +39,16 @@ export default async function PaginaProducto({ params }: Props) {
 
   return (
     <>
+      <DatosEstructurados
+        datos={[
+          productoLd(producto, seccion),
+          migasLd([
+            { nombre: "Colección", url: `${SITIO}/coleccion` },
+            { nombre: seccion.nombre, url: urlSeccion(seccion) },
+            { nombre: producto.nombre, url: urlProducto(producto) },
+          ]),
+        ]}
+      />
       <div className="mx-auto grid max-w-[1200px] gap-10 px-5 pt-20 pb-24 md:grid-cols-[1.15fr_1fr] md:gap-16 md:px-8 md:pt-28">
         <div className="md:sticky md:top-20 md:self-start">
           <Escenario src={portada} nombre={producto.nombre} prioridad sizes="(min-width: 768px) 600px, 100vw" className="aspect-square rounded-xl" />
@@ -84,7 +97,7 @@ export default async function PaginaProducto({ params }: Props) {
               Cuéntanos qué quieres grabar y te ayudamos a personalizarlo por WhatsApp.
             </p>
             <BotonEnlace
-              href={enlaceWhatsApp(`Hola, quiero personalizar esta pieza: ${producto.nombre} (${precio(producto.precio)}).`)}
+              href={enlaceWhatsApp(mensajePedido(producto))}
               target="_blank"
               rel="noopener noreferrer"
               className="mt-6"
