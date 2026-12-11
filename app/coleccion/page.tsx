@@ -1,16 +1,14 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { cargarCatalogo } from "@/lib/catalogo";
+import { GrillaProductos } from "@/components/sistema/catalogo";
 import { Revelar } from "@/components/sistema/movimiento";
-import { TarjetaPieza } from "@/components/sistema/tarjeta-pieza";
 
-export const revalidate = 60;
 export const metadata: Metadata = { title: "Colección" };
-
-const ORDEN = ["Relicarios", "Dijes", "Mascotas", "Llaveros"] as const;
+export const revalidate = 60;
 
 export default async function Coleccion() {
-  const catalogo = await cargarCatalogo();
-
+  const secciones = await cargarCatalogo();
   return (
     <div className="mx-auto max-w-[1200px] px-5 pt-32 pb-24 md:px-8 md:pt-40">
       <Revelar>
@@ -20,24 +18,33 @@ export default async function Coleccion() {
         </p>
       </Revelar>
 
-      {ORDEN.map((cat) => {
-        const piezas = catalogo.filter((p) => p.categoria === cat);
-        if (!piezas.length) return null;
-        return (
-          <section key={cat} id={cat.toLowerCase()} className="scroll-mt-24 pt-20">
-            <Revelar>
-              <h2 className="mb-8 text-title">{cat}</h2>
-            </Revelar>
-            <div className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
-              {piezas.map((p, i) => (
-                <Revelar key={p.id} escalon={i}>
-                  <TarjetaPieza pieza={p} />
-                </Revelar>
-              ))}
+      {/* Section index: jump straight to a kind of gift. */}
+      <nav className="mt-10 flex flex-wrap gap-2" aria-label="Secciones">
+        {secciones.map((s) => (
+          <a
+            key={s.slug}
+            href={`#${s.slug}`}
+            className="rounded-full px-4 py-2 text-caption shadow-[inset_0_0_0_1px_var(--neutro-borde)] transition-colors duration-(--duracion-rapida) hover:bg-neutro-hover"
+          >
+            {s.nombre}
+          </a>
+        ))}
+      </nav>
+
+      {secciones.map((s) => (
+        <section key={s.slug} id={s.slug} className="scroll-mt-24 pt-24">
+          <Revelar className="mb-8 flex items-end justify-between gap-6">
+            <div>
+              <h2 className="text-headline">{s.titulo}</h2>
+              <p className="mt-1 text-body text-tinta-2">{s.frase}</p>
             </div>
-          </section>
-        );
-      })}
+            <Link href={`/coleccion/${s.slug}`} className="hidden shrink-0 text-body text-granate hover:text-granate-hover md:block">
+              Ver sección ›
+            </Link>
+          </Revelar>
+          <GrillaProductos productos={s.productos} />
+        </section>
+      ))}
     </div>
   );
 }

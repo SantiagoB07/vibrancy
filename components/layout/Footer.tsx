@@ -1,7 +1,8 @@
 import Link from "next/link";
+import type { EnlaceSeccion } from "./Header";
 import { CONTACT, SOCIAL_LINKS } from "@/lib/constants";
 
-export function Footer() {
+export function Footer({ secciones }: { secciones: EnlaceSeccion[] }) {
   const col = "flex flex-col gap-2.5 text-caption text-tinta-2";
   const enlace = "transition-colors duration-(--duracion-rapida) hover:text-tinta";
   return (
@@ -10,15 +11,14 @@ export function Footer() {
         <div>
           <p className="text-title">Vibrancy.</p>
           <p className="mt-2 max-w-[28ch] text-caption text-tinta-3">
-            Joyería personalizada, grabada en Colombia.
+            Arte hecho con amor. Joyería, llaveros y regalos personalizados, grabados en Colombia.
           </p>
         </div>
         <div className={col}>
           <p className="text-label text-tinta">Colección</p>
-          <Link className={enlace} href="/coleccion#relicarios">Relicarios</Link>
-          <Link className={enlace} href="/coleccion#dijes">Dijes</Link>
-          <Link className={enlace} href="/coleccion#mascotas">Mascotas</Link>
-          <Link className={enlace} href="/coleccion#llaveros">Llaveros</Link>
+          {secciones.map((s) => (
+            <Link key={s.slug} className={enlace} href={`/coleccion/${s.slug}`}>{s.nombre}</Link>
+          ))}
         </div>
         <div className={col}>
           <p className="text-label text-tinta">Ayuda</p>

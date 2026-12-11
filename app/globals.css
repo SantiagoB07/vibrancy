@@ -175,3 +175,22 @@
     opacity: 0;
   }
 }
+
+/* The logo's entrance on the home hero, kept from the first store: it turns in from -180° and grows
+   into place, once, then the shine crosses the gold. */
+@keyframes logo-entra {
+  from {
+    opacity: 0;
+    transform: rotate(-180deg) scale(0.5);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.logo-vibrancy {
+  -webkit-mask: url("/images/vibrancy-logo.png") center / contain no-repeat;
+  mask: url("/images/vibrancy-logo.png") center / contain no-repeat;
+  animation: logo-entra var(--duracion-escena) var(--ease-entrar) both;
+}

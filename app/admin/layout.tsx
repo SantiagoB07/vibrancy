@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { ADMIN_EMAIL } from "@/lib/estados";
+import { esAdmin } from "@/lib/estados";
 
 /* The back office: same tokens as the store, quieter frame. */
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -11,15 +11,25 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   } = await supabase.auth.getUser();
 
   if (!user) redirect("/auth/login?redirect=/admin");
-  if (user.email !== ADMIN_EMAIL) redirect("/?error=unauthorized");
+  if (!esAdmin(user.email)) redirect("/?error=unauthorized");
 
   return (
     <div className="min-h-screen bg-porcelana">
       <header className="sticky top-0 z-40 border-b border-neutro-borde bg-porcelana/85 backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-[1100px] items-center justify-between px-5 md:px-8">
-          <Link href="/admin" className="text-[17px] font-medium tracking-[-0.02em]">
-            Vibrancy <span className="text-tinta-3">· Pedidos</span>
-          </Link>
+          <div className="flex items-center gap-6">
+            <Link href="/admin" className="text-[17px] font-medium tracking-[-0.02em]">
+              Vibrancy
+            </Link>
+            <nav className="flex gap-5 text-caption text-tinta-2">
+              <Link href="/admin" className="hover:text-tinta">
+                Pedidos
+              </Link>
+              <Link href="/admin/catalogo" className="hover:text-tinta">
+                Catálogo
+              </Link>
+            </nav>
+          </div>
           <div className="flex items-center gap-6 text-caption text-tinta-2">
             <span className="hidden sm:inline">{user.email}</span>
             <Link href="/" className="transition-colors duration-(--duracion-rapida) hover:text-tinta">

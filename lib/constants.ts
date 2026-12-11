@@ -13,7 +13,7 @@ export const SOCIAL_LINKS = {
 // Información de la marca
 export const BRAND = {
     NAME: "Vibrancy Accesorios",
-    TAGLINE: "Accesorios personalizados hechos con amor en Colombia",
+    TAGLINE: "Arte hecho con amor",
 };
 
 // Datos de pago por transferencia
@@ -23,3 +23,7 @@ export const PAYMENT_CONFIG = {
     TITULAR: "Santiago Botero",
     WHATSAPP: "573160489911", // Para enviar comprobante
 };
+
+/** A WhatsApp chat with Vibrancy, optionally with the first message already written. */
+export const enlaceWhatsApp = (texto?: string) =>
+    `https://wa.me/${CONTACT.WHATSAPP_NUMBER}${texto ? `?text=${encodeURIComponent(texto)}` : ""}`;

@@ -8,20 +8,28 @@ import { cn } from "@/lib/utils";
 
 const enlaces = [
   { href: "/coleccion", label: "Colección" },
-  { href: "/coleccion#relicarios", label: "Relicarios" },
-  { href: "/coleccion#dijes", label: "Dijes" },
-  { href: "/coleccion#mascotas", label: "Mascotas" },
+  { href: "/coleccion/joyeria", label: "Dijes" },
+  { href: "/coleccion/llaveros", label: "Llaveros" },
+  { href: "/coleccion/esclavas-y-manillas", label: "Esclavas" },
+  { href: "/coleccion#combos-de-accesorios", label: "Combos" },
 ];
+
+export type EnlaceSeccion = { slug: string; nombre: string };
 
 /*
  * The header disappears into the page: porcelain, no shadow, a hairline only once the page scrolls.
  * Over the dark hero it turns inverse so it never fights the piece.
  */
-export function Header() {
+export function Header({ secciones }: { secciones: EnlaceSeccion[] }) {
   const ruta = usePathname();
   const [bajo, setBajo] = useState(false);
   const [menu, setMenu] = useState(false);
   const sobreNoche = ruta === "/" && !bajo;
+  // On a phone the menu has room for every section.
+  const enlacesMenu = [
+    { href: "/coleccion", label: "Colección" },
+    ...secciones.map((s) => ({ href: `/coleccion/${s.slug}`, label: s.nombre })),
+  ];
 
   useEffect(() => {
     const f = () => setBajo(window.scrollY > 8);
@@ -91,12 +99,12 @@ export function Header() {
       </div>
 
       {menu && (
-        <nav className="h-[calc(100dvh-56px)] bg-porcelana px-5 pt-6 text-tinta md:hidden">
-          {[...enlaces, { href: SOCIAL_LINKS.WHATSAPP, label: "WhatsApp" }].map((e, i) => (
+        <nav className="h-[calc(100dvh-56px)] overflow-y-auto bg-porcelana px-5 pt-4 pb-10 text-tinta md:hidden">
+          {[...enlacesMenu, { href: SOCIAL_LINKS.WHATSAPP, label: "WhatsApp" }].map((e, i) => (
             <Link
               key={e.href}
               href={e.href}
-              className="block animate-revelar py-3 text-headline"
+              className="block animate-revelar py-2 text-title"
               style={{ animationDelay: `calc(var(--revelar-escalon) * ${i})` }}
             >
               {e.label}

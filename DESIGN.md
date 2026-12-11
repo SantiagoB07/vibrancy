@@ -14,7 +14,7 @@ viven en `design/tokens.css`; este documento dice cuándo usarlos.
   es una composición de primitivas; si no alcanza, se discute la primitiva que falta antes de
   inventar una excepción.
 - **Probar contra todos los casos.** Una primitiva se prueba contra las features conocidas
-  (inicio, catálogo, producto, personalizador, bolsa, checkout, seguimiento del pedido) y contra
+  (inicio, colección, sección, producto, seguimiento del pedido) y contra
   una que nadie ha pedido todavía. La tabla muestra si sirve a más de un caso.
 - **Coherencia al crecer.** Cada adición se revisa por lo que le cuesta al conjunto: carga mental,
   casos borde y consistencia. Si una feature necesita su propio color, letra, curva o patrón de
@@ -77,7 +77,7 @@ primitivas:
 
 - **Una cosa se mueve a la vez** en cada región. Si dos animaciones compiten, una espera.
 - **El movimiento nace de la causa.** Lo que la clienta tocó es lo que se mueve; nada se anima
-  solo al cargar la página, salvo el titular del inicio.
+  solo al cargar la página, salvo el logo y el titular del inicio (el logo entra girando, como en la primera tienda, y lo cruza un brillo).
 - **Solo `transform`, `opacity` y `clip-path`.** Nunca alto, ancho ni posición: se siente pesado.
 - **Sin rebotes ni resortes.** El lujo se asienta; no rebota.
 - **Una animación nueva se arma con estas cinco.** Si no se puede, se discute antes de agregar
@@ -86,20 +86,17 @@ primitivas:
 
 ## Producto
 
-- **Un caso nuevo es configuración.** Una pieza es una entrada en `lib/piezas.ts` (qué se pregunta
-  y cómo se muestra); precio, nombre y metales vienen de Supabase. Agregar una pieza nunca crea un
-  componente. El paso siguiente es mover `lib/piezas.ts` a la base de datos para no depender de un
-  despliegue.
-- **Pasos que existen:** `metal`, `grabado`, `fotos`, `extras` (complementos con precio en
-  `product_addons`, con color, texto o foto) y `diseno` (ilustraciones de un bucket). Una pieza nueva
-  combina estos pasos; un paso nuevo se agrega al personalizador una vez y queda para todas.
-- **Una sola primitiva de personalización.** Todas las piezas usan el mismo personalizador:
-  imagen fija y decisiones en lista vertical, cada una se habilita al tomar la anterior, precio
-  siempre visible abajo.
-- **Preguntar en el momento.** Cada paso es una pregunta corta ("¿Qué quieres decir?") con sus
-  opciones y su costo al lado; nada se esconde detrás de pestañas.
-- **Confianza antes de pagar.** Envío, tiempo de entrega y "apruebas el diseño antes de
-  fabricarlo" se ven antes del botón de pago, no después.
+- **La tienda es un catálogo.** Se elige la pieza en la web y se personaliza y se paga por
+  WhatsApp. Cada vista tiene una sola acción granate: "Personalizar por WhatsApp" (o "Ver
+  colección" en el inicio), con el mensaje ya escrito.
+- **El catálogo se edita en el admin.** Secciones, productos, precios y fotos viven en Supabase
+  (`catalogo_secciones`, `catalogo_productos`, bucket `catalogo`) y se cambian en `/admin/catalogo`,
+  sin desplegar. Un producto nuevo nunca crea un componente. Mientras no hay foto, el escenario
+  muestra el nombre sobre lino.
+- **Secciones, no una sola pieza.** El inicio abre con la marca y las secciones; ninguna pieza
+  domina la entrada.
+- **Confianza antes de escribir.** Tiempo de entrega y envíos (`ENTREGA`) se ven en inicio,
+  sección y producto. Comisiones y condiciones internas del equipo comercial nunca van en la web.
 
 ## Dónde vive
 
@@ -108,8 +105,7 @@ primitivas:
 | Tokens (color, tipo, radios, movimiento) | `design/tokens.css` |
 | Primitivas de movimiento | `components/sistema/movimiento.tsx` |
 | Botones | `components/sistema/boton.tsx` |
-| Bolsa: agregar, vuelo, cajón | `components/sistema/bolsa.tsx` |
-| Personalizador único | `components/sistema/configurador.tsx` |
-| Tarjeta de catálogo | `components/sistema/tarjeta-pieza.tsx` |
-| Piezas como configuración | `lib/piezas.ts` + `lib/catalogo.ts` |
-| Subida de fotos (un solo lugar) | `lib/fotos.ts` |
+| Escenario, tarjetas y entrega | `components/sistema/catalogo.tsx` |
+| Catálogo: lectura y tipos | `lib/catalogo.ts` (datos en Supabase, esquema en `supabase/catalogo.sql`) |
+| Panel del catálogo | `app/admin/catalogo/` |
+| Piezas de pedidos anteriores (admin) | `lib/piezas.ts` |
