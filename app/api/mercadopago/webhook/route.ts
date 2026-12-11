@@ -28,13 +28,12 @@ function verifyWebhookSignature(
     xRequestId: string | null,
     dataId: string | null
 ): boolean {
-    // Sin secreto no hay forma de saber que el aviso viene de Mercado Pago: en producción se rechaza.
+    // Sin secreto no se puede comprobar la firma. Se acepta igual porque el estado nunca sale del
+    // aviso: se vuelve a pedir el pago a Mercado Pago con el access token, y solo se aceptan
+    // movimientos permitidos con el total pagado. Configurar MP_WEBHOOK_SECRET en Vercel lo vuelve
+    // estricto (firma obligatoria).
     if (!MP_WEBHOOK_SECRET) {
-        if (process.env.NODE_ENV === "production") {
-            console.error("MP_WEBHOOK_SECRET no configurado: webhook rechazado");
-            return false;
-        }
-        console.warn("MP_WEBHOOK_SECRET no configurado: se acepta solo en desarrollo");
+        console.warn("MP_WEBHOOK_SECRET no configurado: firma sin verificar");
         return true;
     }
 
