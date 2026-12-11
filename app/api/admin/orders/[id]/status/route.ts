@@ -3,34 +3,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createClient as createServiceClient } from "@supabase/supabase-js";
 import { sendOrderStatusUpdateEmail } from "@/lib/email";
+import { ADMIN_EMAIL, ESTADOS_VALIDOS, TRANSICIONES, type Estado } from "@/lib/estados";
 
 export const runtime = "nodejs";
-
-const ADMIN_EMAIL = "vibrancyaccesorios@gmail.com";
-
-// Estados válidos
-const VALID_STATUSES = [
-    "PENDING_PAYMENT",
-    "PENDING_TRANSFER",
-    "PAID",
-    "IN_PRODUCTION",
-    "SHIPPED",
-    "DELIVERED",
-    "CANCELLED",
-    "PAYMENT_REJECTED",
-];
-
-// Transiciones válidas de estado
-const VALID_TRANSITIONS: Record<string, string[]> = {
-    PENDING_PAYMENT: ["PAID", "PENDING_TRANSFER", "CANCELLED"],
-    PENDING_TRANSFER: ["PAID", "CANCELLED"],
-    PAID: ["IN_PRODUCTION", "CANCELLED"],
-    IN_PRODUCTION: ["SHIPPED", "CANCELLED"],
-    SHIPPED: ["DELIVERED", "CANCELLED"],
-    DELIVERED: [],
-    CANCELLED: [],
-    PAYMENT_REJECTED: ["PENDING_PAYMENT"],
-};
 
 export async function PATCH(
     req: NextRequest,
@@ -69,7 +44,7 @@ export async function PATCH(
         const body = await req.json();
         const { status: newStatus, trackingNumber } = body;
 
-        if (!newStatus || !VALID_STATUSES.includes(newStatus)) {
+        if (!newStatus || !(ESTADOS_VALIDOS as readonly string[]).includes(newStatus)) {
             return NextResponse.json(
                 { error: "Estado inválido" },
                 { status: 400 }
@@ -98,7 +73,7 @@ export async function PATCH(
         }
 
         // Validar transición de estado
-        const validTransitions = VALID_TRANSITIONS[order.status] || [];
+        const validTransitions: string[] = TRANSICIONES[order.status as Estado] || [];
         if (!validTransitions.includes(newStatus)) {
             return NextResponse.json(
                 { 

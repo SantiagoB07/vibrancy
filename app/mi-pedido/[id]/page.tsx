@@ -4,23 +4,12 @@ import Image from "next/image";
 import { Suspense } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { SOCIAL_LINKS } from "@/lib/constants";
+import { infoEstado } from "@/lib/estados";
 import { imagenDe, piezaPorId, precio } from "@/lib/piezas";
 import { cn } from "@/lib/utils";
 import { BotonEnlace } from "@/components/sistema/boton";
 import { Revelar } from "@/components/sistema/movimiento";
 import { FilaFicha, Ficha, PantallaPedido, referencia, usePedido, VolverATienda } from "@/components/sistema/pedido";
-
-/* What each status means to the customer, and how far along the four steps it is. */
-const ESTADOS: Record<string, { titulo: string; texto: string; paso: number }> = {
-  PENDING_PAYMENT: { titulo: "Esperando tu pago.", texto: "Cuando se confirme el pago empezamos a preparar tu pieza.", paso: -1 },
-  PENDING_TRANSFER: { titulo: "Revisando tu transferencia.", texto: "Te confirmamos por WhatsApp apenas veamos el comprobante.", paso: -1 },
-  PAID: { titulo: "Pago confirmado.", texto: "Tu pieza entra a producción en breve.", paso: 0 },
-  IN_PRODUCTION: { titulo: "Estamos grabando tu pieza.", texto: "Te avisamos cuando salga hacia tu casa.", paso: 1 },
-  SHIPPED: { titulo: "Va en camino.", texto: "Tu pieza ya salió. Pronto llega a tu puerta.", paso: 2 },
-  DELIVERED: { titulo: "Entregada.", texto: "Esperamos que la disfrutes mucho.", paso: 3 },
-  CANCELLED: { titulo: "Pedido cancelado.", texto: "Si crees que es un error, escríbenos por WhatsApp.", paso: -2 },
-  PAYMENT_REJECTED: { titulo: "El pago fue rechazado.", texto: "Puedes intentarlo de nuevo o escribirnos por WhatsApp.", paso: -2 },
-};
 
 const PASOS = ["Pagado", "Grabando", "Enviado", "Entregado"];
 
@@ -37,7 +26,7 @@ function Seguimiento() {
       </PantallaPedido>
     );
 
-  const e = ESTADOS[pedido.status] ?? ESTADOS.PENDING_PAYMENT;
+  const e = infoEstado(pedido.status);
   const primera = items[0] && piezaPorId(items[0].product_id);
 
   return (

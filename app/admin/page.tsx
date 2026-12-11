@@ -1,256 +1,125 @@
-// app/admin/page.tsx
-import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
-import { 
-    Package, 
-    Clock, 
-    CreditCard, 
-    Truck, 
-    CheckCircle, 
-    XCircle,
-    ArrowRight,
-    DollarSign
-} from "lucide-react";
+import { createClient } from "@/lib/supabase/server";
+import { BANDEJAS, infoEstado } from "@/lib/estados";
+import { precio } from "@/lib/piezas";
+import { referencia } from "@/components/sistema/pedido";
+import { cn } from "@/lib/utils";
 
-interface OrderStats {
-    status: string;
-    count: number;
-}
+/*
+ * The admin inbox. Orders are grouped by what the shop has to do next (confirm, engrave, ship),
+ * so the first screen answers "what do I do today?" instead of showing statistics.
+ */
 
-const STATUS_CONFIG: Record<string, { 
-    label: string; 
-    icon: React.ComponentType<{ className?: string }>; 
-    color: string;
-    bgColor: string;
-}> = {
-    PENDING_PAYMENT: {
-        label: "Pendientes de Pago",
-        icon: Clock,
-        color: "text-yellow-600",
-        bgColor: "bg-yellow-50",
-    },
-    PENDING_TRANSFER: {
-        label: "Esperando Transferencia",
-        icon: CreditCard,
-        color: "text-orange-600",
-        bgColor: "bg-orange-50",
-    },
-    PAID: {
-        label: "Pagados",
-        icon: DollarSign,
-        color: "text-green-600",
-        bgColor: "bg-green-50",
-    },
-    IN_PRODUCTION: {
-        label: "En Producción",
-        icon: Package,
-        color: "text-blue-600",
-        bgColor: "bg-blue-50",
-    },
-    SHIPPED: {
-        label: "Enviados",
-        icon: Truck,
-        color: "text-purple-600",
-        bgColor: "bg-purple-50",
-    },
-    DELIVERED: {
-        label: "Entregados",
-        icon: CheckCircle,
-        color: "text-emerald-600",
-        bgColor: "bg-emerald-50",
-    },
-    CANCELLED: {
-        label: "Cancelados",
-        icon: XCircle,
-        color: "text-red-600",
-        bgColor: "bg-red-50",
-    },
-    PAYMENT_REJECTED: {
-        label: "Pago Rechazado",
-        icon: XCircle,
-        color: "text-red-600",
-        bgColor: "bg-red-50",
-    },
-};
+const POR_PAGINA = 20;
 
-export default async function AdminDashboard() {
-    const supabase = await createClient();
+type Props = { searchParams: Promise<{ ver?: string; buscar?: string; pagina?: string }> };
 
-    // Obtener conteo de pedidos por estado
-    const { data: statsData, error } = await supabase
-        .from("orders")
-        .select("status");
+export default async function Bandeja({ searchParams }: Props) {
+  const q = await searchParams;
+  const supabase = await createClient();
 
-    if (error) {
-        console.error("Error fetching order stats:", error);
-    }
+  const { data: todos } = await supabase.from("orders").select("status");
+  const cuenta = (estados: readonly string[]) =>
+    estados.length ? (todos ?? []).filter((o) => estados.includes(o.status)).length : (todos ?? []).length;
 
-    // Agrupar por estado
-    const stats: Record<string, number> = {};
-    statsData?.forEach((order) => {
-        stats[order.status] = (stats[order.status] || 0) + 1;
-    });
+  // Open on the first tray with work in it.
+  const ver = BANDEJAS.find((b) => b.id === q.ver) ?? BANDEJAS.find((b) => b.estados.length && cuenta(b.estados) > 0) ?? BANDEJAS[4];
+  const pagina = Math.max(1, Number(q.pagina) || 1);
+  const buscar = (q.buscar ?? "").trim();
 
-    // Calcular totales
-    const totalOrders = statsData?.length || 0;
-    const pendingOrders = (stats["PENDING_PAYMENT"] || 0) + (stats["PENDING_TRANSFER"] || 0);
-    const activeOrders = (stats["PAID"] || 0) + (stats["IN_PRODUCTION"] || 0) + (stats["SHIPPED"] || 0);
+  let consulta = supabase
+    .from("orders")
+    .select("id, status, total_amount, created_at, customers (name, phone)", { count: "exact" });
+  if (ver.estados.length) consulta = consulta.in("status", ver.estados as unknown as string[]);
+  const numero = Number(buscar.replace(/\D/g, ""));
+  if (buscar && numero) consulta = consulta.eq("id", numero);
+  const { data: pedidos, count } = await consulta
+    .order("created_at", { ascending: false })
+    .range((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA - 1);
+  const paginas = Math.max(1, Math.ceil((count ?? 0) / POR_PAGINA));
 
-    // Obtener últimos 5 pedidos
-    const { data: recentOrders } = await supabase
-        .from("orders")
-        .select(`
-            id,
-            status,
-            total_amount,
-            created_at,
-            customer_id,
-            customers (
-                name,
-                email
-            )
-        `)
-        .order("created_at", { ascending: false })
-        .limit(5);
+  const enlace = (cambios: Record<string, string | number | undefined>) => {
+    const p = new URLSearchParams();
+    const v = { ver: ver.id, buscar: buscar || undefined, pagina: undefined, ...cambios };
+    Object.entries(v).forEach(([k, x]) => x !== undefined && x !== "" && p.set(k, String(x)));
+    return `/admin?${p}`;
+  };
 
-    return (
-        <div className="space-y-8">
-            {/* Page Header */}
-            <div>
-                <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
-                <p className="text-gray-500 mt-1">
-                    Resumen de tu tienda Vibrancy Accesorios
-                </p>
-            </div>
+  return (
+    <>
+      <h1 className="text-headline md:text-display">Pedidos.</h1>
 
-            {/* Summary Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="bg-white rounded-xl p-6 shadow-xs border border-gray-100">
-                    <div className="flex items-center justify-between">
-                        <div>
-                            <p className="text-sm text-gray-500">Total Pedidos</p>
-                            <p className="text-3xl font-bold text-gray-900 mt-1">{totalOrders}</p>
-                        </div>
-                        <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center">
-                            <Package className="w-6 h-6 text-gray-600" />
-                        </div>
-                    </div>
-                </div>
+      <nav className="mt-8 flex gap-2 overflow-x-auto pb-1">
+        {BANDEJAS.map((b) => {
+          const n = cuenta(b.estados);
+          const activa = b.id === ver.id;
+          return (
+            <Link
+              key={b.id}
+              href={enlace({ ver: b.id })}
+              className={cn(
+                "flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-caption transition-[background-color,color,box-shadow] duration-(--duracion-rapida)",
+                activa ? "bg-tinta text-porcelana" : "text-tinta-2 shadow-[inset_0_0_0_1px_var(--neutro-borde)] hover:bg-neutro-hover",
+              )}
+            >
+              {b.nombre}
+              <span className={cn("tabular-nums", activa ? "text-tinta-inversa-2" : "text-tinta-3")}>{n}</span>
+            </Link>
+          );
+        })}
+      </nav>
 
-                <div className="bg-white rounded-xl p-6 shadow-xs border border-gray-100">
-                    <div className="flex items-center justify-between">
-                        <div>
-                            <p className="text-sm text-gray-500">Pendientes</p>
-                            <p className="text-3xl font-bold text-yellow-600 mt-1">{pendingOrders}</p>
-                        </div>
-                        <div className="w-12 h-12 bg-yellow-50 rounded-full flex items-center justify-center">
-                            <Clock className="w-6 h-6 text-yellow-600" />
-                        </div>
-                    </div>
-                </div>
+      <form action="/admin" className="mt-6">
+        <input type="hidden" name="ver" value={ver.id} />
+        <input
+          name="buscar"
+          defaultValue={buscar}
+          placeholder="Buscar por número, ej. VIB-00042"
+          className="w-full max-w-sm rounded-full bg-blanco px-5 py-2.5 text-body shadow-[inset_0_0_0_1px_var(--neutro-fuerte)] outline-none transition-shadow duration-(--duracion-rapida) placeholder:text-tinta-3/70 focus:shadow-[inset_0_0_0_1.5px_var(--tinta)]"
+        />
+      </form>
 
-                <div className="bg-white rounded-xl p-6 shadow-xs border border-gray-100">
-                    <div className="flex items-center justify-between">
-                        <div>
-                            <p className="text-sm text-gray-500">En Proceso</p>
-                            <p className="text-3xl font-bold text-blue-600 mt-1">{activeOrders}</p>
-                        </div>
-                        <div className="w-12 h-12 bg-blue-50 rounded-full flex items-center justify-center">
-                            <Truck className="w-6 h-6 text-blue-600" />
-                        </div>
-                    </div>
-                </div>
-            </div>
+      {!pedidos?.length ? (
+        <p className="mt-16 text-body-lg text-tinta-2">
+          {ver.estados.length ? "Nada pendiente aquí." : "No hay pedidos que coincidan."}
+        </p>
+      ) : (
+        <ul className="mt-8 divide-y divide-neutro-borde border-y border-neutro-borde">
+          {pedidos.map((p) => {
+            const c = Array.isArray(p.customers) ? p.customers[0] : p.customers;
+            return (
+              <li key={p.id}>
+                <Link
+                  href={`/admin/orders/${p.id}`}
+                  className="grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-1 px-2 py-4 transition-colors duration-(--duracion-rapida) hover:bg-neutro-hover md:grid-cols-[120px_1fr_160px_110px_20px]"
+                >
+                  <span className="text-caption text-tinta-3 tabular-nums md:text-body">{referencia(p.id)}</span>
+                  <span className="order-first col-span-2 truncate text-body-lg md:order-none md:col-span-1 md:text-body">
+                    {c?.name ?? "Sin nombre"}
+                  </span>
+                  <span className="text-caption text-tinta-2">
+                    {infoEstado(p.status).nombre} · {new Date(p.created_at).toLocaleDateString("es-CO", { day: "numeric", month: "short" })}
+                  </span>
+                  <span className="text-right tabular-nums">{precio(p.total_amount)}</span>
+                  <span className="hidden text-tinta-3 md:block">›</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
 
-            {/* Stats by Status */}
-            <div className="bg-white rounded-xl shadow-xs border border-gray-100">
-                <div className="p-6 border-b border-gray-100">
-                    <h2 className="text-lg font-semibold text-gray-900">Pedidos por Estado</h2>
-                </div>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-6">
-                    {Object.entries(STATUS_CONFIG).map(([status, config]) => {
-                        const Icon = config.icon;
-                        const count = stats[status] || 0;
-                        return (
-                            <Link
-                                key={status}
-                                href={`/admin/orders?status=${status}`}
-                                className={`${config.bgColor} rounded-lg p-4 hover:opacity-80 transition-opacity`}
-                            >
-                                <div className="flex items-center gap-3">
-                                    <Icon className={`w-5 h-5 ${config.color}`} />
-                                    <span className={`text-2xl font-bold ${config.color}`}>
-                                        {count}
-                                    </span>
-                                </div>
-                                <p className="text-sm text-gray-600 mt-2">{config.label}</p>
-                            </Link>
-                        );
-                    })}
-                </div>
-            </div>
-
-            {/* Recent Orders */}
-            <div className="bg-white rounded-xl shadow-xs border border-gray-100">
-                <div className="p-6 border-b border-gray-100 flex items-center justify-between">
-                    <h2 className="text-lg font-semibold text-gray-900">Pedidos Recientes</h2>
-                    <Link 
-                        href="/admin/orders"
-                        className="text-sm text-primary hover:underline flex items-center gap-1"
-                    >
-                        Ver todos <ArrowRight className="w-4 h-4" />
-                    </Link>
-                </div>
-                <div className="divide-y divide-gray-100">
-                    {recentOrders && recentOrders.length > 0 ? (
-                        recentOrders.map((order) => {
-                            const statusConfig = STATUS_CONFIG[order.status] || STATUS_CONFIG.PENDING_PAYMENT;
-                            const Icon = statusConfig.icon;
-                            // Supabase puede devolver customers como array o objeto
-                            const customerData = Array.isArray(order.customers) 
-                                ? order.customers[0] 
-                                : order.customers;
-                            const customer = customerData as { name: string; email: string } | null;
-                            return (
-                                <Link
-                                    key={order.id}
-                                    href={`/admin/orders/${order.id}`}
-                                    className="flex items-center justify-between p-4 hover:bg-gray-50 transition-colors"
-                                >
-                                    <div className="flex items-center gap-4">
-                                        <div className={`w-10 h-10 ${statusConfig.bgColor} rounded-full flex items-center justify-center`}>
-                                            <Icon className={`w-5 h-5 ${statusConfig.color}`} />
-                                        </div>
-                                        <div>
-                                            <p className="font-medium text-gray-900">
-                                                Pedido #{order.id}
-                                            </p>
-                                            <p className="text-sm text-gray-500">
-                                                {customer?.name || "Sin cliente"}
-                                            </p>
-                                        </div>
-                                    </div>
-                                    <div className="text-right">
-                                        <p className="font-medium text-gray-900">
-                                            ${order.total_amount?.toLocaleString("es-CO") || 0}
-                                        </p>
-                                        <p className="text-sm text-gray-500">
-                                            {new Date(order.created_at).toLocaleDateString("es-CO", {
-                                                day: "numeric",
-                                                month: "short",
-                                            })}
-                                        </p>
-                                    </div>
-                                </Link>
-                            );
-                        })
-                    ) : (
-                        <div className="p-8 text-center text-gray-500">
-                            No hay pedidos aún
-                        </div>
-                    )}
-                </div>
-            </div>
+      {paginas > 1 && (
+        <div className="mt-6 flex items-center justify-between text-caption text-tinta-2">
+          <span>
+            Página {pagina} de {paginas}
+          </span>
+          <div className="flex gap-4">
+            {pagina > 1 && <Link href={enlace({ pagina: pagina - 1 })}>‹ Anterior</Link>}
+            {pagina < paginas && <Link href={enlace({ pagina: pagina + 1 })}>Siguiente ›</Link>}
+          </div>
         </div>
-    );
+      )}
+    </>
+  );
 }

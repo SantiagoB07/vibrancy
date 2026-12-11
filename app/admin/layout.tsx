@@ -1,70 +1,34 @@
-// app/admin/layout.tsx
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import Link from "next/link";
+import { ADMIN_EMAIL } from "@/lib/estados";
 
-const ADMIN_EMAIL = "vibrancyaccesorios@gmail.com";
+/* The back office: same tokens as the store, quieter frame. */
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
-export default async function AdminLayout({
-    children,
-}: {
-    children: React.ReactNode;
-}) {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/auth/login?redirect=/admin");
+  if (user.email !== ADMIN_EMAIL) redirect("/?error=unauthorized");
 
-    // Verificar autenticación
-    if (!user) {
-        redirect("/auth/login?redirect=/admin");
-    }
-
-    // Verificar que sea admin
-    if (user.email !== ADMIN_EMAIL) {
-        redirect("/?error=unauthorized");
-    }
-
-    return (
-        <div className="min-h-screen bg-gray-50">
-            {/* Admin Header */}
-            <header className="bg-white border-b border-gray-200 sticky top-0 z-50">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="flex justify-between items-center h-16">
-                        <div className="flex items-center gap-8">
-                            <Link href="/admin" className="font-bold text-xl text-primary">
-                                Vibrancy Admin
-                            </Link>
-                            <nav className="hidden md:flex items-center gap-6">
-                                <Link 
-                                    href="/admin" 
-                                    className="text-sm text-gray-600 hover:text-primary transition-colors"
-                                >
-                                    Dashboard
-                                </Link>
-                                <Link 
-                                    href="/admin/orders" 
-                                    className="text-sm text-gray-600 hover:text-primary transition-colors"
-                                >
-                                    Pedidos
-                                </Link>
-                            </nav>
-                        </div>
-                        <div className="flex items-center gap-4">
-                            <span className="text-sm text-gray-500">{user.email}</span>
-                            <Link 
-                                href="/" 
-                                className="text-sm text-gray-600 hover:text-primary transition-colors"
-                            >
-                                Ver tienda
-                            </Link>
-                        </div>
-                    </div>
-                </div>
-            </header>
-
-            {/* Main Content */}
-            <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-                {children}
-            </main>
+  return (
+    <div className="min-h-screen bg-porcelana">
+      <header className="sticky top-0 z-40 border-b border-neutro-borde bg-porcelana/85 backdrop-blur-xl">
+        <div className="mx-auto flex h-14 max-w-[1100px] items-center justify-between px-5 md:px-8">
+          <Link href="/admin" className="text-[17px] font-medium tracking-[-0.02em]">
+            Vibrancy <span className="text-tinta-3">· Pedidos</span>
+          </Link>
+          <div className="flex items-center gap-6 text-caption text-tinta-2">
+            <span className="hidden sm:inline">{user.email}</span>
+            <Link href="/" className="transition-colors duration-(--duracion-rapida) hover:text-tinta">
+              Ver tienda ›
+            </Link>
+          </div>
         </div>
-    );
+      </header>
+      <main className="mx-auto max-w-[1100px] px-5 py-10 md:px-8 md:py-14">{children}</main>
+    </div>
+  );
 }

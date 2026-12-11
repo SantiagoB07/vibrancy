@@ -148,7 +148,7 @@ export const PIEZAS: Pieza[] = [
   {
     id: 6,
     nombre: "Dije Carta",
-    promesa: "Un mensaje secreto que solo ella abre.",
+    promesa: "Un mensaje secreto, solo para quien lo abre.",
     categoria: "Dijes",
     imagenes: {
       oro: `${STORAGE}/letter-charm-images/sobre-dorado%20(1).jpg`,

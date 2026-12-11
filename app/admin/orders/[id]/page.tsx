@@ -1,398 +1,230 @@
-// app/admin/orders/[id]/page.tsx
-import { createClient } from "@/lib/supabase/server";
-import { notFound } from "next/navigation";
-import Link from "next/link";
 import Image from "next/image";
-import { ArrowLeft, Phone, Mail, MapPin, ExternalLink } from "lucide-react";
-import OrderStatusChanger from "./OrderStatusChanger";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { infoEstado, TRANSICIONES, type Estado } from "@/lib/estados";
+import { imagenDe, LETRAS, piezaPorId, precio } from "@/lib/piezas";
+import { referencia } from "@/components/sistema/pedido";
+import { AccionesPedido } from "./AccionesPedido";
 
-interface OrderItem {
-    id: number;
-    product_id: number;
-    quantity: number;
-    unit_price: number;
-    line_total: number;
-    personalization_front: string | null;
-    personalization_back: string | null;
-    engraving_font: string | null;
-    products: {
-        id: number;
-        title: string;
-        description: string | null;
-    } | null;
-    photos: {
-        order_item_id: number;
-        storage_path: string;
-        public_url: string | null;
-        position: number;
-    }[];
+/*
+ * One order, laid out as the work sheet to make it: what to engrave and with which letter, the
+ * photos, the add-ons, where to send it, and the single next step.
+ */
+
+type Llavero = {
+  base?: { color?: string; text?: string };
+  helmet?: { color?: string; text?: string } | null;
+  small?: { color?: string; text?: string } | null;
+  moto?: { color?: string } | null;
+  photoEngraving?: { hasPhoto?: boolean } | null;
+  vectorDesign?: { name?: string; publicUrl?: string } | null;
+};
+
+const colorLlavero = (c?: string) => (c === "black" ? "negro" : "plateado");
+
+function leerLlavero(json: string | null): Llavero | null {
+  if (!json?.trim().startsWith("{")) return null;
+  try {
+    return JSON.parse(json) as Llavero;
+  } catch {
+    return null;
+  }
 }
 
-interface Customer {
-    id: number;
-    name: string;
-    phone: string | number | null;
-    email: string | null;
-    address: string | null;
-    neighborhood: string | null;
-    locality: string | null;
-}
+export default async function DetallePedido({ params }: { params: Promise<{ id: string }> }) {
+  const id = Number((await params).id);
+  if (!Number.isInteger(id)) notFound();
+  const supabase = await createClient();
 
-interface Order {
-    id: number;
-    status: string;
-    total_amount: number;
-    currency: string;
-    payment_method: string | null;
-    mp_preference_id: string | null;
-    mp_payment_status: string | null;
-    access_token: string;
-    created_at: string;
-    updated_at: string;
-    customer_id: number | null;
-}
+  const { data: pedido } = await supabase.from("orders").select("*").eq("id", id).single();
+  if (!pedido) notFound();
 
-export default async function AdminOrderDetailPage({
-    params,
-}: {
-    params: Promise<{ id: string }>;
-}) {
-    const { id } = await params;
-    const orderId = parseInt(id);
+  const [{ data: items }, { data: cliente }] = await Promise.all([
+    supabase
+      .from("order_items")
+      .select("id, product_id, product_variant_id, quantity, unit_price, personalization_front, personalization_back, engraving_font, products (title)")
+      .eq("order_id", id),
+    pedido.customer_id
+      ? supabase.from("customers").select("name, phone, email, address, neighborhood, locality").eq("id", pedido.customer_id).single()
+      : Promise.resolve({ data: null }),
+  ]);
+  const ids = (items ?? []).map((i) => i.id);
+  const varIds = (items ?? []).map((i) => i.product_variant_id).filter(Boolean);
+  const [{ data: fotos }, { data: variantes }] = await Promise.all([
+    ids.length
+      ? supabase.from("order_item_photos").select("order_item_id, public_url, position").in("order_item_id", ids).order("position")
+      : Promise.resolve({ data: [] as { order_item_id: number; public_url: string | null; position: number }[] }),
+    varIds.length
+      ? supabase.from("product_variants").select("id, name").in("id", varIds)
+      : Promise.resolve({ data: [] as { id: number; name: string }[] }),
+  ]);
 
-    if (isNaN(orderId)) {
-        notFound();
-    }
+  const estado = pedido.status as Estado;
+  const info = infoEstado(estado);
+  const telefono = String(cliente?.phone ?? "").replace(/\D/g, "");
+  const whatsapp = telefono ? `https://wa.me/${telefono.length === 10 ? `57${telefono}` : telefono}` : null;
 
-    const supabase = await createClient();
+  return (
+    <>
+      <Link href="/admin" className="text-caption text-tinta-2 transition-colors duration-(--duracion-rapida) hover:text-tinta">
+        ‹ Pedidos
+      </Link>
 
-    // Obtener la orden
-    const { data: order, error: orderError } = await supabase
-        .from("orders")
-        .select("*")
-        .eq("id", orderId)
-        .single();
-
-    if (orderError || !order) {
-        console.error("Error fetching order:", orderError);
-        notFound();
-    }
-
-    // Obtener items de la orden
-    const { data: items, error: itemsError } = await supabase
-        .from("order_items")
-        .select(`
-            id,
-            product_id,
-            product_variant_id,
-            quantity,
-            unit_price,
-            line_total,
-            personalization_front,
-            personalization_back,
-            engraving_font,
-            products (
-                id,
-                title,
-                description
-            )
-        `)
-        .eq("order_id", orderId);
-
-    if (itemsError) {
-        console.error("Error fetching items:", itemsError);
-    }
-
-    // Obtener fotos de los items
-    const itemIds = items?.map((item) => item.id) || [];
-    let photos: { order_item_id: number; storage_path: string; public_url: string | null; position: number }[] = [];
-
-    if (itemIds.length > 0) {
-        const { data: photosData, error: photosError } = await supabase
-            .from("order_item_photos")
-            .select("order_item_id, storage_path, public_url, position")
-            .in("order_item_id", itemIds);
-
-        if (photosError) {
-            console.error("Error fetching photos:", photosError);
-        } else {
-            photos = photosData || [];
-        }
-    }
-
-    // Agregar fotos a cada item
-    const itemsWithPhotos: OrderItem[] = items?.map((item) => {
-        // Supabase puede devolver products como array o objeto dependiendo de la relación
-        const productData = Array.isArray(item.products) 
-            ? item.products[0] 
-            : item.products;
-        return {
-            ...item,
-            products: productData as OrderItem["products"],
-            photos: photos.filter((p) => p.order_item_id === item.id),
-        };
-    }) || [];
-
-    // Obtener datos del cliente
-    let customer: Customer | null = null;
-    if (order.customer_id) {
-        const { data: customerData, error: customerError } = await supabase
-            .from("customers")
-            .select("id, name, phone, email, address, neighborhood, locality")
-            .eq("id", order.customer_id)
-            .single();
-
-        if (customerError) {
-            console.error("Error fetching customer:", customerError);
-        } else {
-            customer = customerData;
-        }
-    }
-
-    // URL de consulta pública del pedido
-    const publicOrderUrl = `/mi-pedido/${order.id}?token=${order.access_token}`;
-
-    return (
-        <div className="space-y-6">
-            {/* Header */}
-            <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                    <Link
-                        href="/admin/orders"
-                        className="p-2 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors"
-                    >
-                        <ArrowLeft className="w-5 h-5 text-gray-600" />
-                    </Link>
-                    <div>
-                        <h1 className="text-2xl font-bold text-gray-900">
-                            Pedido #{order.id}
-                        </h1>
-                        <p className="text-gray-500">
-                            {new Date(order.created_at).toLocaleDateString("es-CO", {
-                                weekday: "long",
-                                day: "numeric",
-                                month: "long",
-                                year: "numeric",
-                                hour: "2-digit",
-                                minute: "2-digit",
-                            })}
-                        </p>
-                    </div>
-                </div>
-                <Link
-                    href={publicOrderUrl}
-                    target="_blank"
-                    className="flex items-center gap-2 text-sm text-primary hover:underline"
-                >
-                    Ver como cliente <ExternalLink className="w-4 h-4" />
-                </Link>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                {/* Main Content */}
-                <div className="lg:col-span-2 space-y-6">
-                    {/* Order Status */}
-                    <div className="bg-white rounded-xl shadow-xs border border-gray-100 p-6">
-                        <h2 className="text-lg font-semibold text-gray-900 mb-4">
-                            Estado del Pedido
-                        </h2>
-                        <OrderStatusChanger 
-                            orderId={order.id} 
-                            currentStatus={order.status} 
-                        />
-                    </div>
-
-                    {/* Order Items */}
-                    <div className="bg-white rounded-xl shadow-xs border border-gray-100">
-                        <div className="p-6 border-b border-gray-100">
-                            <h2 className="text-lg font-semibold text-gray-900">
-                                Productos ({itemsWithPhotos.length})
-                            </h2>
-                        </div>
-                        <div className="divide-y divide-gray-100">
-                            {itemsWithPhotos.map((item) => (
-                                <div key={item.id} className="p-6">
-                                    <div className="flex gap-4">
-                                        {/* Product Photos */}
-                                        {item.photos.length > 0 && (
-                                            <div className="flex gap-2 shrink-0">
-                                                {item.photos.map((photo, idx) => (
-                                                    <a
-                                                        key={idx}
-                                                        href={photo.public_url || "#"}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        className="block"
-                                                    >
-                                                        <Image
-                                                            src={photo.public_url || "/placeholder.png"}
-                                                            alt={`Foto ${idx + 1}`}
-                                                            width={80}
-                                                            height={80}
-                                                            className="rounded-lg object-cover border border-gray-200"
-                                                        />
-                                                    </a>
-                                                ))}
-                                            </div>
-                                        )}
-                                        
-                                        {/* Product Info */}
-                                        <div className="flex-1">
-                                            <h3 className="font-medium text-gray-900">
-                                                {item.products?.title || `Producto #${item.product_id}`}
-                                            </h3>
-                                            <p className="text-sm text-gray-500 mt-1">
-                                                Cantidad: {item.quantity} × ${(item.unit_price ?? 0).toLocaleString("es-CO")}
-                                            </p>
-                                            
-                                            {/* Personalizations */}
-                                            <div className="mt-3 space-y-2">
-                                                {item.personalization_front && (
-                                                    <div className="bg-gray-50 rounded-lg p-3">
-                                                        <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">
-                                                            Grabado Frente
-                                                        </p>
-                                                        <p className="text-sm text-gray-900 font-medium">
-                                                            {item.personalization_front}
-                                                        </p>
-                                                    </div>
-                                                )}
-                                                {item.personalization_back && (
-                                                    <div className="bg-gray-50 rounded-lg p-3">
-                                                        <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">
-                                                            Grabado Atrás
-                                                        </p>
-                                                        <p className="text-sm text-gray-900 font-medium">
-                                                            {item.personalization_back}
-                                                        </p>
-                                                    </div>
-                                                )}
-                                                {item.engraving_font && (
-                                                    <p className="text-xs text-gray-500">
-                                                        Fuente: <span className="font-medium">{item.engraving_font}</span>
-                                                    </p>
-                                                )}
-                                            </div>
-                                        </div>
-                                        
-                                        {/* Line Total */}
-                                        <div className="text-right">
-                                            <p className="font-semibold text-gray-900">
-                                                ${(item.line_total ?? 0).toLocaleString("es-CO")}
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                </div>
-
-                {/* Sidebar */}
-                <div className="space-y-6">
-                    {/* Order Summary */}
-                    <div className="bg-white rounded-xl shadow-xs border border-gray-100 p-6">
-                        <h2 className="text-lg font-semibold text-gray-900 mb-4">
-                            Resumen
-                        </h2>
-                        <div className="space-y-3">
-                            <div className="flex justify-between">
-                                <span className="font-semibold text-gray-900">Total</span>
-                                <span className="font-bold text-lg text-gray-900">
-                                    ${order.total_amount.toLocaleString("es-CO")}
-                                </span>
-                            </div>
-                        </div>
-
-                        {/* Payment Info */}
-                        <div className="mt-6 pt-4 border-t border-gray-100">
-                            <p className="text-sm text-gray-500">Método de pago</p>
-                            <p className="font-medium text-gray-900 capitalize">
-                                {order.payment_method === "mercadopago" 
-                                    ? "Mercado Pago" 
-                                    : order.payment_method || "No seleccionado"}
-                            </p>
-                            {order.mp_payment_id && (
-                                <p className="text-xs text-gray-400 mt-1">
-                                    ID Pago: {order.mp_payment_id}
-                                </p>
-                            )}
-                        </div>
-                    </div>
-
-                    {/* Customer Info */}
-                    {customer && (
-                        <div className="bg-white rounded-xl shadow-xs border border-gray-100 p-6">
-                            <h2 className="text-lg font-semibold text-gray-900 mb-4">
-                                Cliente
-                            </h2>
-                            <div className="space-y-4">
-                                <div>
-                                    <p className="font-medium text-gray-900">{customer.name}</p>
-                                </div>
-                                
-                                {customer.phone && (
-                                    <div className="flex items-center gap-3">
-                                        <Phone className="w-4 h-4 text-gray-400" />
-                                        <a 
-                                            href={`https://wa.me/57${String(customer.phone).replace(/\D/g, "")}`}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="text-sm text-primary hover:underline"
-                                        >
-                                            {customer.phone}
-                                        </a>
-                                    </div>
-                                )}
-                                
-                                {customer.email && (
-                                    <div className="flex items-center gap-3">
-                                        <Mail className="w-4 h-4 text-gray-400" />
-                                        <a 
-                                            href={`mailto:${customer.email}`}
-                                            className="text-sm text-primary hover:underline"
-                                        >
-                                            {customer.email}
-                                        </a>
-                                    </div>
-                                )}
-                                
-                                {(customer.address || customer.neighborhood || customer.locality) && (
-                                    <div className="flex items-start gap-3">
-                                        <MapPin className="w-4 h-4 text-gray-400 mt-0.5" />
-                                        <div className="text-sm text-gray-600">
-                                            {customer.address && <p>{customer.address}</p>}
-                                            {customer.neighborhood && <p>{customer.neighborhood}</p>}
-                                            {customer.locality && <p>{customer.locality}</p>}
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                    )}
-
-                    {/* Timestamps */}
-                    <div className="bg-white rounded-xl shadow-xs border border-gray-100 p-6">
-                        <h2 className="text-lg font-semibold text-gray-900 mb-4">
-                            Fechas
-                        </h2>
-                        <div className="space-y-3 text-sm">
-                            <div>
-                                <p className="text-gray-500">Creado</p>
-                                <p className="text-gray-900">
-                                    {new Date(order.created_at).toLocaleString("es-CO")}
-                                </p>
-                            </div>
-                            <div>
-                                <p className="text-gray-500">Última actualización</p>
-                                <p className="text-gray-900">
-                                    {new Date(order.updated_at).toLocaleString("es-CO")}
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+      <div className="mt-6 flex flex-wrap items-end justify-between gap-6">
+        <div>
+          <p className="text-caption text-tinta-3">
+            {referencia(pedido.id)} ·{" "}
+            {new Date(pedido.created_at).toLocaleString("es-CO", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}
+          </p>
+          <h1 className="mt-1 text-headline md:text-display">{info.nombre}.</h1>
+          <p className="mt-2 text-body-lg text-tinta-2">
+            {precio(pedido.total_amount)}
+            {pedido.payment_method && ` · ${pedido.payment_method === "transfer" ? "Transferencia" : "Mercado Pago"}`}
+            {pedido.tracking_number && ` · Guía ${pedido.tracking_number}`}
+          </p>
         </div>
-    );
+        <AccionesPedido id={pedido.id} siguiente={info.siguiente} otras={TRANSICIONES[estado] ?? []} />
+      </div>
+
+      <div className="mt-12 grid gap-10 md:grid-cols-[1.6fr_1fr]">
+        <section>
+          <h2 className="mb-4 text-title">Qué hacer.</h2>
+          <div className="space-y-4">
+            {(items ?? []).map((it) => {
+              const pieza = piezaPorId(it.product_id);
+              const titulo = (Array.isArray(it.products) ? it.products[0] : it.products)?.title;
+              const variante = variantes?.find((v) => v.id === it.product_variant_id)?.name;
+              const letra = LETRAS.find((l) => l.id === it.engraving_font);
+              const llavero = leerLlavero(it.personalization_back);
+              const susFotos = (fotos ?? []).filter((f) => f.order_item_id === it.id && f.public_url);
+              const texto = llavero ? llavero.base?.text : it.personalization_front;
+              return (
+                <article key={it.id} className="rounded-lg bg-blanco p-5 shadow-[inset_0_0_0_1px_var(--neutro-borde)]">
+                  <div className="flex gap-4">
+                    <div className="relative size-16 shrink-0 overflow-hidden rounded-md bg-lino">
+                      {pieza && <Image src={imagenDe(pieza) ?? ""} alt="" fill sizes="64px" className="object-contain p-1.5 mix-blend-multiply" />}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex justify-between gap-3">
+                        <p className="text-body-lg font-medium">
+                          {pieza?.nombre ?? titulo}
+                          {it.quantity > 1 && <span className="text-granate"> × {it.quantity}</span>}
+                        </p>
+                        <p className="tabular-nums">{precio(it.unit_price * it.quantity)}</p>
+                      </div>
+                      <p className="text-caption text-tinta-3">
+                        {[variante, letra && `Letra ${letra.nombre.toLowerCase()}`].filter(Boolean).join(" · ") || "—"}
+                      </p>
+                    </div>
+                  </div>
+
+                  <dl className="mt-5 space-y-3 text-body">
+                    {texto && (
+                      <Dato k={llavero ? "Mensaje de la placa" : "Frente"}>
+                        <span className="whitespace-pre-line text-[19px]" style={{ fontFamily: letra?.css }}>
+                          {texto}
+                        </span>
+                      </Dato>
+                    )}
+                    {!llavero && it.personalization_back && (
+                      <Dato k="Reverso">
+                        <span className="whitespace-pre-line text-[19px]" style={{ fontFamily: letra?.css }}>
+                          {it.personalization_back}
+                        </span>
+                      </Dato>
+                    )}
+                    {llavero?.helmet && <Dato k="Dije casco">{`${colorLlavero(llavero.helmet.color)}${llavero.helmet.text ? ` · “${llavero.helmet.text}”` : ""}`}</Dato>}
+                    {llavero?.small && <Dato k="Placa pequeña">{`${colorLlavero(llavero.small.color)}${llavero.small.text ? ` · “${llavero.small.text}”` : ""}`}</Dato>}
+                    {llavero?.moto && <Dato k="Dije moto">{colorLlavero(llavero.moto.color)}</Dato>}
+                    {llavero?.photoEngraving && <Dato k="Fotograbado">{susFotos.length ? "Foto abajo" : "Sin foto: pedirla por WhatsApp"}</Dato>}
+                    {llavero?.vectorDesign?.publicUrl && (
+                      <Dato k="Ilustración">
+                        {/* eslint-disable-next-line @next/next/no-img-element -- design file preview */}
+                        <img src={llavero.vectorDesign.publicUrl} alt={llavero.vectorDesign.name ?? ""} className="h-16 w-auto" />
+                      </Dato>
+                    )}
+                  </dl>
+
+                  {pieza?.pasos.some((p) => p.tipo === "fotos") && !susFotos.length && (
+                    <p className="mt-4 rounded-md bg-granate-suave px-4 py-3 text-caption text-granate">
+                      Sin fotos: las enviarán por WhatsApp.
+                    </p>
+                  )}
+                  {susFotos.length > 0 && (
+                    <div className="mt-5 grid grid-cols-3 gap-2 sm:grid-cols-4">
+                      {susFotos.map((f) => (
+                        <a
+                          key={f.public_url}
+                          href={f.public_url!}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="relative aspect-square overflow-hidden rounded-md bg-lino"
+                          title="Abrir la foto en tamaño completo"
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element -- customer upload */}
+                          <img src={f.public_url!} alt={`Foto ${f.position}`} className="size-full object-cover" />
+                          <span className="absolute bottom-1 left-1 rounded-full bg-tinta/70 px-2 text-[11px] text-blanco">{f.position}</span>
+                        </a>
+                      ))}
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        </section>
+
+        <aside className="space-y-8">
+          <section>
+            <h2 className="mb-4 text-title">Enviar a.</h2>
+            {cliente ? (
+              <div className="rounded-lg bg-blanco p-5 text-body shadow-[inset_0_0_0_1px_var(--neutro-borde)]">
+                <p className="font-medium">{cliente.name}</p>
+                <p className="mt-1 text-tinta-2">
+                  {cliente.address}
+                  {cliente.neighborhood && `, ${cliente.neighborhood}`}
+                </p>
+                <p className="text-tinta-2">{cliente.locality}</p>
+                <div className="mt-4 space-y-1 text-caption">
+                  {whatsapp && (
+                    <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="block text-granate hover:text-granate-hover">
+                      WhatsApp {cliente.phone} ›
+                    </a>
+                  )}
+                  {cliente.email && (
+                    <a href={`mailto:${cliente.email}`} className="block text-tinta-2 hover:text-tinta">
+                      {cliente.email}
+                    </a>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <p className="text-body text-tinta-2">Este pedido no tiene datos de entrega.</p>
+            )}
+          </section>
+          <section>
+            <h2 className="mb-2 text-title">Lo que ve quien compró.</h2>
+            <p className="text-caption text-tinta-3">“{info.titulo}” {info.texto}</p>
+            <Link
+              href={`/mi-pedido/${pedido.id}?token=${pedido.access_token}`}
+              target="_blank"
+              className="mt-3 inline-block text-caption text-granate hover:text-granate-hover"
+            >
+              Abrir su página de seguimiento ›
+            </Link>
+          </section>
+        </aside>
+      </div>
+    </>
+  );
+}
+
+function Dato({ k, children }: { k: string; children: React.ReactNode }) {
+  return (
+    <div className="grid grid-cols-[120px_1fr] gap-4 border-t border-neutro-borde pt-3">
+      <dt className="text-caption text-tinta-3">{k}</dt>
+      <dd>{children}</dd>
+    </div>
+  );
 }
