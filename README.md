@@ -8,7 +8,8 @@ La web es un catálogo: cada producto se personaliza y se pide por WhatsApp.
 ## Para el equipo
 
 - **Cambiar precios, textos o fotos:** entra a `/admin/catalogo` con una cuenta admin. Lo que
-  guardes se ve en la tienda de inmediato, sin desplegar.
+  guardes se ve en la tienda de inmediato, sin desplegar. Ahí mismo ves cuántas personas abrieron
+  WhatsApp desde cada producto en los últimos 30 días.
 - **Agentes de IA y buscadores:** la tienda publica su catálogo en
   [`/llms.txt`](https://www.vibrancyaccesorios.com/llms.txt) y
   [`/catalogo.json`](https://www.vibrancyaccesorios.com/catalogo.json), con datos schema.org en cada

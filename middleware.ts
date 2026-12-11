@@ -8,8 +8,7 @@ export async function middleware(request: NextRequest) {
   // The store is public; only the back office needs a session. Listing the few private prefixes
   // (instead of every public page) keeps new pages, robots.txt and sitemap.xml reachable.
   const privada =
-      pathname.startsWith("/admin") ||
-      pathname.startsWith("/api/admin");
+      pathname.startsWith("/admin");
   if (!privada) {
     return NextResponse.next();
   }

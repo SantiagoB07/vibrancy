@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { esAdmin } from "@/lib/estados";
+import { esAdmin } from "@/lib/admin";
 import { aSlug, BUCKET_CATALOGO, type Adicional } from "@/lib/catalogo";
 
 /*

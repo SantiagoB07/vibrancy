@@ -16,14 +16,6 @@ export const BRAND = {
     TAGLINE: "Arte hecho con amor",
 };
 
-// Datos de pago por transferencia
-export const PAYMENT_CONFIG = {
-    NEQUI: "3125942901",
-    DAVIPLATA: "3125942901",
-    TITULAR: "Santiago Botero",
-    WHATSAPP: "573160489911", // Para enviar comprobante
-};
-
 /** A WhatsApp chat with Vibrancy, optionally with the first message already written. */
 export const enlaceWhatsApp = (texto?: string) =>
     `https://wa.me/${CONTACT.WHATSAPP_NUMBER}${texto ? `?text=${encodeURIComponent(texto)}` : ""}`;

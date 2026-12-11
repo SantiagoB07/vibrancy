@@ -54,11 +54,6 @@ export function TarjetaProducto({ producto, prioridad }: { producto: Producto; p
         className="aspect-[4/5] rounded-lg"
       />
       <h3 className="mt-3 text-body font-medium">{producto.nombre}</h3>
-      {(producto.detalle || producto.incluye.length > 0) && (
-        <p className="mt-0.5 text-caption text-tinta-3">
-          {producto.detalle || `Incluye ${producto.incluye.join(", ").toLowerCase()}`}
-        </p>
-      )}
       <p className="mt-1.5 text-caption text-tinta-2">{precio(producto.precio)}</p>
     </Link>
   );
@@ -78,7 +73,6 @@ export function TarjetaSeccion({ seccion, prioridad }: { seccion: Seccion; prior
         <h3 className="text-body-lg font-medium">{seccion.nombre}</h3>
         <span className="shrink-0 text-caption text-tinta-3">Desde {precio(desdeDe(seccion))}</span>
       </div>
-      <p className="mt-0.5 text-caption text-tinta-3">{seccion.frase}</p>
     </Link>
   );
 }
@@ -91,19 +85,5 @@ export function GrillaProductos({ productos, ...props }: { productos: Producto[]
         <TarjetaProducto key={p.slug} producto={p} prioridad={i < 4} />
       ))}
     </div>
-  );
-}
-
-/** Delivery and shipping in three short lines, shown wherever the customer decides. */
-export function Entrega({ items }: { items: { titulo: string; detalle: string }[] }) {
-  return (
-    <dl className="grid gap-8 md:grid-cols-3">
-      {items.map((e) => (
-        <div key={e.titulo}>
-          <dt className="text-body font-medium">{e.titulo}</dt>
-          <dd className="mt-1 max-w-[34ch] text-caption text-tinta-2">{e.detalle}</dd>
-        </div>
-      ))}
-    </dl>
   );
 }

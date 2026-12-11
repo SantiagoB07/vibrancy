@@ -8,12 +8,7 @@ export function Footer({ secciones }: { secciones: EnlaceSeccion[] }) {
   return (
     <footer className="border-t border-neutro-borde bg-porcelana">
       <div className="mx-auto grid max-w-[1200px] gap-10 px-5 py-14 md:grid-cols-[2fr_1fr_1fr_1fr] md:px-8">
-        <div>
-          <p className="text-title">Vibrancy.</p>
-          <p className="mt-2 max-w-[28ch] text-caption text-tinta-3">
-            Arte hecho con amor. Joyería, llaveros y regalos personalizados, grabados en Colombia.
-          </p>
-        </div>
+        <p className="text-title">Vibrancy.</p>
         <div className={col}>
           <p className="text-label text-tinta">Colección</p>
           {secciones.map((s) => (

@@ -22,6 +22,9 @@ const base =
   "transition-[background-color,color,box-shadow,transform] duration-(--duracion-rapida) ease-(--ease-entrar) " +
   "active:scale-[0.98] active:duration-(--duracion-respuesta) disabled:pointer-events-none";
 
+/** The classes of a button, for elements that aren't a Boton (an external link, for one). */
+export const claseBoton = (variante: Variante = "principal", className?: string) => cn(base, estilos[variante], className);
+
 export function Boton({
   variante = "principal",
   className,
