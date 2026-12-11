@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { infoEstado, TRANSICIONES, type Estado } from "@/lib/estados";
 import { imagenDe, LETRAS, piezaPorId, precio } from "@/lib/piezas";
 import { referencia } from "@/components/sistema/pedido";
+import { enlacesFirmados } from "@/lib/fotos-servidor";
 import { AccionesPedido } from "./AccionesPedido";
 
 /*
@@ -53,12 +54,18 @@ export default async function DetallePedido({ params }: { params: Promise<{ id: 
   const varIds = (items ?? []).map((i) => i.product_variant_id).filter(Boolean);
   const [{ data: fotos }, { data: variantes }] = await Promise.all([
     ids.length
-      ? supabase.from("order_item_photos").select("order_item_id, public_url, position").in("order_item_id", ids).order("position")
-      : Promise.resolve({ data: [] as { order_item_id: number; public_url: string | null; position: number }[] }),
+      ? supabase.from("order_item_photos").select("order_item_id, storage_path, position").in("order_item_id", ids).order("position")
+      : Promise.resolve({ data: [] as { order_item_id: number; storage_path: string | null; position: number }[] }),
     varIds.length
       ? supabase.from("product_variants").select("id, name").in("id", varIds)
       : Promise.resolve({ data: [] as { id: number; name: string }[] }),
   ]);
+
+  const enlaces = await enlacesFirmados((fotos ?? []).flatMap((f) => (f.storage_path ? [f.storage_path] : [])));
+  const fotosVisibles = (fotos ?? []).flatMap((f) => {
+    const url = f.storage_path ? enlaces.get(f.storage_path) : undefined;
+    return url ? [{ ...f, url }] : [];
+  });
 
   const estado = pedido.status as Estado;
   const info = infoEstado(estado);
@@ -97,7 +104,7 @@ export default async function DetallePedido({ params }: { params: Promise<{ id: 
               const variante = variantes?.find((v) => v.id === it.product_variant_id)?.name;
               const letra = LETRAS.find((l) => l.id === it.engraving_font);
               const llavero = leerLlavero(it.personalization_back);
-              const susFotos = (fotos ?? []).filter((f) => f.order_item_id === it.id && f.public_url);
+              const susFotos = fotosVisibles.filter((f) => f.order_item_id === it.id);
               const texto = llavero ? llavero.base?.text : it.personalization_front;
               return (
                 <article key={it.id} className="rounded-lg bg-blanco p-5 shadow-[inset_0_0_0_1px_var(--neutro-borde)]">
@@ -155,15 +162,15 @@ export default async function DetallePedido({ params }: { params: Promise<{ id: 
                     <div className="mt-5 grid grid-cols-3 gap-2 sm:grid-cols-4">
                       {susFotos.map((f) => (
                         <a
-                          key={f.public_url}
-                          href={f.public_url!}
+                          key={f.storage_path}
+                          href={f.url}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="relative aspect-square overflow-hidden rounded-md bg-lino"
                           title="Abrir la foto en tamaño completo"
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element -- customer upload */}
-                          <img src={f.public_url!} alt={`Foto ${f.position}`} className="size-full object-cover" />
+                          <img src={f.url} alt={`Foto ${f.position}`} className="size-full object-cover" />
                           <span className="absolute bottom-1 left-1 rounded-full bg-tinta/70 px-2 text-[11px] text-blanco">{f.position}</span>
                         </a>
                       ))}

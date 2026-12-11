@@ -13,7 +13,7 @@ export interface LocalCartItem {
     personalizationBack?: string | null;
     engravingFont?: string | null;
     selectedAddons?: number[];
-    photos?: { storagePath: string; publicUrl: string; position: number }[];
+    photos?: { storagePath: string; position: number }[];
     detalles?: string[];                // líneas legibles de extras/diseño para la bolsa
     productImage?: string;              // URL de imagen del producto
     addedAt: number;                    // timestamp para ordenar y expiración

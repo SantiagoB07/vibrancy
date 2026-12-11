@@ -83,12 +83,13 @@ export async function GET(
 
     // Obtener fotos de los items
     const itemIds = items?.map((item) => item.id) || [];
-    let photos: { order_item_id: number; storage_path: string; public_url: string | null; position: number }[] = [];
+    // Only how many photos and in what order: the files themselves stay private.
+    let photos: { order_item_id: number; position: number }[] = [];
 
     if (itemIds.length > 0) {
         const { data: photosData, error: photosError } = await supabase
             .from("order_item_photos")
-            .select("order_item_id, storage_path, public_url, position")
+            .select("order_item_id, position")
             .in("order_item_id", itemIds);
 
         if (photosError) {

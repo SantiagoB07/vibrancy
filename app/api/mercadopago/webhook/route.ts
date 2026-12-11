@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { MercadoPagoConfig, Payment } from "mercadopago";
 import { createClient } from "@supabase/supabase-js";
-import { createHmac } from "crypto";
+import { createHmac, timingSafeEqual } from "crypto";
+import type { Estado } from "@/lib/estados";
 
 export const runtime = "nodejs";
 
@@ -27,10 +28,14 @@ function verifyWebhookSignature(
     xRequestId: string | null,
     dataId: string | null
 ): boolean {
-    // Si no hay secret configurado, no podemos verificar
+    // Sin secreto no hay forma de saber que el aviso viene de Mercado Pago: en producción se rechaza.
     if (!MP_WEBHOOK_SECRET) {
-        console.warn("MP_WEBHOOK_SECRET no configurado - saltando verificación de firma");
-        return true; // En desarrollo puedes dejarlo pasar, en producción debería fallar
+        if (process.env.NODE_ENV === "production") {
+            console.error("MP_WEBHOOK_SECRET no configurado: webhook rechazado");
+            return false;
+        }
+        console.warn("MP_WEBHOOK_SECRET no configurado: se acepta solo en desarrollo");
+        return true;
     }
 
     if (!xSignature || !xRequestId) {
@@ -63,8 +68,10 @@ function verifyWebhookSignature(
         .update(manifest)
         .digest("hex");
 
-    // Comparación segura
-    if (hash !== expectedHash) {
+    // Comparación en tiempo constante
+    const a = Buffer.from(hash, "utf8");
+    const b = Buffer.from(expectedHash, "utf8");
+    if (a.length !== b.length || !timingSafeEqual(a, b)) {
         console.error("Firma del webhook no válida");
         return false;
     }
@@ -72,8 +79,16 @@ function verifyWebhookSignature(
     return true;
 }
 
-// Mapear estado de MP a estado de orden
-function mapPaymentStatusToOrderStatus(mpStatus: string | null | undefined) {
+// Desde qué estados puede mover el webhook una orden. Un aviso tardío nunca devuelve a "pagado"
+// un pedido que ya va en producción, enviado o cancelado.
+const DESDE: Partial<Record<Estado, Estado[]>> = {
+    PAID: ["PENDING_PAYMENT", "PENDING_TRANSFER", "PAYMENT_REJECTED"],
+    PAYMENT_REJECTED: ["PENDING_PAYMENT"],
+};
+
+// Mapear estado de MP a estado de orden. Reembolsos y contracargos no cambian la orden sola:
+// los revisa la tienda en el admin (quedan guardados en payments).
+function mapPaymentStatusToOrderStatus(mpStatus: string | null | undefined): Estado | null {
     switch (mpStatus) {
         case "approved":
             return "PAID";
@@ -81,9 +96,8 @@ function mapPaymentStatusToOrderStatus(mpStatus: string | null | undefined) {
             return "PAYMENT_REJECTED";
         case "refunded":
         case "charged_back":
-            return "REFUNDED";
-        case "in_process":
-        case "pending":
+            console.warn(`Pago ${mpStatus}: revisar la orden a mano`);
+            return null;
         default:
             return null;
     }
@@ -239,14 +253,30 @@ export async function POST(req: NextRequest) {
         // 3. Actualizar orden
         const newOrderStatus = mapPaymentStatusToOrderStatus(mpStatus);
 
-        if (newOrderStatus) {
+        // Solo movimientos permitidos (un aviso viejo no devuelve a "pagado" un pedido ya enviado)
+        // y solo si se pagó el total del pedido.
+        const { data: orden } = await supabase
+            .from("orders")
+            .select("status, total_amount")
+            .eq("id", orderId)
+            .maybeSingle();
+        const actual = orden?.status as Estado | undefined;
+        const permitido = !!actual && !!newOrderStatus && (DESDE[newOrderStatus] ?? []).includes(actual);
+        const pagoCompleto =
+            newOrderStatus !== "PAID" ||
+            (transactionAmount != null && orden?.total_amount != null && Math.round(transactionAmount) >= Number(orden.total_amount));
+
+        if (newOrderStatus && (!permitido || !pagoCompleto)) {
+            console.warn(
+                `Orden ${orderId}: no se pasa de ${actual} a ${newOrderStatus}` +
+                    (pagoCompleto ? " (movimiento no permitido)" : ` (pagó ${transactionAmount} de ${orden?.total_amount})`)
+            );
+        } else if (newOrderStatus) {
             const { error: updateOrderError } = await supabase
                 .from("orders")
-                .update({
-                    status: newOrderStatus,
-                    // si tienes columnas mp_payment_status en orders puedes setearlas aquí
-                })
-                .eq("id", orderId);
+                .update({ status: newOrderStatus })
+                .eq("id", orderId)
+                .eq("status", actual!);
 
             if (updateOrderError) {
                 console.error("Error actualizando orden:", updateOrderError);

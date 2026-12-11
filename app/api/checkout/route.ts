@@ -28,7 +28,6 @@ type CheckoutItem = {
 
     photos?: {
         storagePath: string;     // ruta dentro del bucket
-        publicUrl?: string | null;
         position: number;        // 1,2,3
     }[];
 
@@ -283,7 +282,6 @@ export async function POST(request: Request) {
             const photosToInsert = item.photos.map(photo => ({
                 order_item_id: orderItem.id,
                 storage_path: photo.storagePath,
-                public_url: photo.publicUrl ?? null,
                 position: photo.position,
             }));
 

@@ -5,14 +5,13 @@ import { validateImageFile } from "@/lib/utils";
 
 export interface FotoSubida {
   storagePath: string;
-  publicUrl: string;
   position: number;
 }
 
 /*
- * The one place customer photos are uploaded. Today it writes to the public `relicario-uploads`
- * bucket like the old customizers did; making that bucket private (and serving signed URLs to the
- * admin) is a change here only.
+ * The one place customer photos are uploaded. The `relicario-uploads` bucket is private: anyone may
+ * upload, nobody may read or list. The customer sees their photo from a local object URL; the admin
+ * reads it through a short-lived signed URL made on the server (lib/fotos-servidor.ts).
  */
 export async function subirFoto(file: File, position: number): Promise<FotoSubida> {
   const v = validateImageFile(file);
@@ -26,6 +25,5 @@ export async function subirFoto(file: File, position: number): Promise<FotoSubid
     .upload(storagePath, file, { cacheControl: "3600", upsert: false });
   if (error) throw new Error("No pudimos subir la foto. Intenta de nuevo.");
 
-  const { data } = supabase.storage.from("relicario-uploads").getPublicUrl(storagePath);
-  return { storagePath, publicUrl: data.publicUrl, position };
+  return { storagePath, position };
 }

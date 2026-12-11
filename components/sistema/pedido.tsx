@@ -26,7 +26,7 @@ export interface ItemPedido {
   personalization_front?: string | null;
   personalization_back?: string | null;
   products?: { title?: string } | null;
-  photos?: { public_url: string | null; position: number }[];
+  photos?: { position: number }[];
 }
 
 export interface ClientePedido {
