@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { SECCIONES } from "@/lib/catalogo";
 import { SOCIAL_LINKS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
@@ -15,21 +14,22 @@ const enlaces = [
   { href: "/coleccion#combos-de-accesorios", label: "Combos" },
 ];
 
-/* On a phone the menu has room for every section. */
-const enlacesMenu = [
-  { href: "/coleccion", label: "Colección" },
-  ...SECCIONES.map((s) => ({ href: `/coleccion/${s.slug}`, label: s.nombre })),
-];
+export type EnlaceSeccion = { slug: string; nombre: string };
 
 /*
  * The header disappears into the page: porcelain, no shadow, a hairline only once the page scrolls.
  * Over the dark hero it turns inverse so it never fights the piece.
  */
-export function Header() {
+export function Header({ secciones }: { secciones: EnlaceSeccion[] }) {
   const ruta = usePathname();
   const [bajo, setBajo] = useState(false);
   const [menu, setMenu] = useState(false);
   const sobreNoche = ruta === "/" && !bajo;
+  // On a phone the menu has room for every section.
+  const enlacesMenu = [
+    { href: "/coleccion", label: "Colección" },
+    ...secciones.map((s) => ({ href: `/coleccion/${s.slug}`, label: s.nombre })),
+  ];
 
   useEffect(() => {
     const f = () => setBajo(window.scrollY > 8);

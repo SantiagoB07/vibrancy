@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SECCIONES } from "@/lib/catalogo";
+import { cargarCatalogo } from "@/lib/catalogo";
 import { GrillaProductos } from "@/components/sistema/catalogo";
 import { Revelar } from "@/components/sistema/movimiento";
 
 export const metadata: Metadata = { title: "Colección" };
+export const revalidate = 60;
 
-export default function Coleccion() {
+export default async function Coleccion() {
+  const secciones = await cargarCatalogo();
   return (
     <div className="mx-auto max-w-[1200px] px-5 pt-32 pb-24 md:px-8 md:pt-40">
       <Revelar>
@@ -18,7 +20,7 @@ export default function Coleccion() {
 
       {/* Section index: jump straight to a kind of gift. */}
       <nav className="mt-10 flex flex-wrap gap-2" aria-label="Secciones">
-        {SECCIONES.map((s) => (
+        {secciones.map((s) => (
           <a
             key={s.slug}
             href={`#${s.slug}`}
@@ -29,7 +31,7 @@ export default function Coleccion() {
         ))}
       </nav>
 
-      {SECCIONES.map((s) => (
+      {secciones.map((s) => (
         <section key={s.slug} id={s.slug} className="scroll-mt-24 pt-24">
           <Revelar className="mb-8 flex items-end justify-between gap-6">
             <div>

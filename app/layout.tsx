@@ -4,6 +4,7 @@ import { Cookie, Courgette } from "next/font/google";
 import { Toaster } from "sonner";
 import "./globals.css";
 import { AppLayout } from "@/components/layout/AppLayout";
+import { cargarCatalogo } from "@/lib/catalogo";
 
 const defaultUrl = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000";
 
@@ -27,11 +28,11 @@ const general = localFont({
 const cookie = Cookie({ subsets: ["latin"], weight: "400", variable: "--font-cookie", display: "swap" });
 const courgette = Courgette({ subsets: ["latin"], weight: "400", variable: "--font-courgette", display: "swap" });
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="es" className={`${general.variable} ${cookie.variable} ${courgette.variable}`}>
       <body>
-        <AppLayout>{children}</AppLayout>
+        <AppLayout secciones={(await cargarCatalogo()).map(({ slug, nombre }) => ({ slug, nombre }))}>{children}</AppLayout>
         <Toaster
           position="bottom-center"
           toastOptions={{

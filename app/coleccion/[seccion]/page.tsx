@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ENTREGA, precio, SECCIONES, seccionPorSlug } from "@/lib/catalogo";
+import { cargarCatalogo, ENTREGA, precio, seccionPorSlug } from "@/lib/catalogo";
 import { enlaceWhatsApp } from "@/lib/constants";
 import { BotonEnlace } from "@/components/sistema/boton";
 import { Entrega, GrillaProductos } from "@/components/sistema/catalogo";
@@ -9,18 +9,19 @@ import { Revelar } from "@/components/sistema/movimiento";
 
 type Props = { params: Promise<{ seccion: string }> };
 
-export const dynamicParams = false;
-export const generateStaticParams = () => SECCIONES.map((s) => ({ seccion: s.slug }));
+export const revalidate = 60;
+export const generateStaticParams = async () => (await cargarCatalogo()).map((s) => ({ seccion: s.slug }));
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const s = seccionPorSlug((await params).seccion);
+  const s = seccionPorSlug(await cargarCatalogo(), (await params).seccion);
   return s ? { title: s.nombre, description: s.frase } : {};
 }
 
 export default async function PaginaSeccion({ params }: Props) {
-  const s = seccionPorSlug((await params).seccion);
+  const catalogo = await cargarCatalogo();
+  const s = seccionPorSlug(catalogo, (await params).seccion);
   if (!s) notFound();
-  const otras = SECCIONES.filter((x) => x.slug !== s.slug);
+  const otras = catalogo.filter((x) => x.slug !== s.slug);
 
   return (
     <>
@@ -35,7 +36,7 @@ export default async function PaginaSeccion({ params }: Props) {
 
         <GrillaProductos productos={s.productos} className="mt-14" />
 
-        {s.adicionales && (
+        {s.adicionales.length > 0 && (
           <Revelar className="mt-16 border-t border-neutro-borde pt-8">
             <h2 className="text-title">Adicionales.</h2>
             <dl className="mt-4 max-w-[520px] divide-y divide-neutro-borde">

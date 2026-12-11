@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ENTREGA, SECCIONES } from "@/lib/catalogo";
+import { cargarCatalogo, ENTREGA } from "@/lib/catalogo";
 import { enlaceWhatsApp } from "@/lib/constants";
 import { BotonEnlace } from "@/components/sistema/boton";
 import { Entrega, TarjetaSeccion } from "@/components/sistema/catalogo";
@@ -11,7 +11,10 @@ const pasos = [
   { n: "3", t: "La hacemos para ti.", d: "La grabamos a mano en Colombia y te la enviamos." },
 ];
 
-export default function Inicio() {
+export const revalidate = 60;
+
+export default async function Inicio() {
+  const secciones = await cargarCatalogo();
   return (
     <>
       {/* Hero: the brand first, no single piece. The only motion that plays on load, and only once. */}
@@ -64,7 +67,7 @@ export default function Inicio() {
           </Link>
         </Revelar>
         <div className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
-          {SECCIONES.map((s, i) => (
+          {secciones.map((s, i) => (
             <Revelar key={s.slug} escalon={i % 3}>
               <TarjetaSeccion seccion={s} prioridad={i < 3} />
             </Revelar>

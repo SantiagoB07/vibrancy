@@ -89,8 +89,9 @@ primitivas:
 - **La tienda es un catálogo.** Se elige la pieza en la web y se personaliza y se paga por
   WhatsApp. Cada vista tiene una sola acción granate: "Personalizar por WhatsApp" (o "Ver
   colección" en el inicio), con el mensaje ya escrito.
-- **Un producto nuevo es configuración.** Una entrada en `lib/catalogo.ts`, dentro de su sección;
-  nunca un componente nuevo. Las fotos son rutas en `fotos`; mientras no hay foto, el escenario
+- **El catálogo se edita en el admin.** Secciones, productos, precios y fotos viven en Supabase
+  (`catalogo_secciones`, `catalogo_productos`, bucket `catalogo`) y se cambian en `/admin/catalogo`,
+  sin desplegar. Un producto nuevo nunca crea un componente. Mientras no hay foto, el escenario
   muestra el nombre sobre lino.
 - **Secciones, no una sola pieza.** El inicio abre con la marca y las secciones; ninguna pieza
   domina la entrada.
@@ -105,5 +106,6 @@ primitivas:
 | Primitivas de movimiento | `components/sistema/movimiento.tsx` |
 | Botones | `components/sistema/boton.tsx` |
 | Escenario, tarjetas y entrega | `components/sistema/catalogo.tsx` |
-| Catálogo: secciones, productos, precios | `lib/catalogo.ts` |
+| Catálogo: lectura y tipos | `lib/catalogo.ts` (datos en Supabase, esquema en `supabase/catalogo.sql`) |
+| Panel del catálogo | `app/admin/catalogo/` |
 | Piezas de pedidos anteriores (admin) | `lib/piezas.ts` |

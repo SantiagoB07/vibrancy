@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createClient as createServiceClient } from "@supabase/supabase-js";
 import { sendOrderStatusUpdateEmail } from "@/lib/email";
-import { ADMIN_EMAIL, ESTADOS_VALIDOS, TRANSICIONES, type Estado } from "@/lib/estados";
+import { esAdmin, ESTADOS_VALIDOS, TRANSICIONES, type Estado } from "@/lib/estados";
 
 export const runtime = "nodejs";
 
@@ -24,7 +24,7 @@ export async function PATCH(
         }
 
         // Verificar que sea admin
-        if (user.email !== ADMIN_EMAIL) {
+        if (!esAdmin(user.email)) {
             return NextResponse.json(
                 { error: "No autorizado" },
                 { status: 403 }

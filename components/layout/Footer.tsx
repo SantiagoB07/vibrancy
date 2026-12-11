@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { SECCIONES } from "@/lib/catalogo";
+import type { EnlaceSeccion } from "./Header";
 import { CONTACT, SOCIAL_LINKS } from "@/lib/constants";
 
-export function Footer() {
+export function Footer({ secciones }: { secciones: EnlaceSeccion[] }) {
   const col = "flex flex-col gap-2.5 text-caption text-tinta-2";
   const enlace = "transition-colors duration-(--duracion-rapida) hover:text-tinta";
   return (
@@ -16,7 +16,7 @@ export function Footer() {
         </div>
         <div className={col}>
           <p className="text-label text-tinta">Colección</p>
-          {SECCIONES.map((s) => (
+          {secciones.map((s) => (
             <Link key={s.slug} className={enlace} href={`/coleccion/${s.slug}`}>{s.nombre}</Link>
           ))}
         </div>

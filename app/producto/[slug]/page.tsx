@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
-import { ENTREGA, precio, productoPorSlug, PRODUCTOS_VIEJOS, SECCIONES } from "@/lib/catalogo";
+import { cargarCatalogo, ENTREGA, precio, productoPorSlug, PRODUCTOS_VIEJOS } from "@/lib/catalogo";
 import { CONTACT, enlaceWhatsApp } from "@/lib/constants";
 import { BotonEnlace } from "@/components/sistema/boton";
 import { Entrega, Escenario, GrillaProductos } from "@/components/sistema/catalogo";
@@ -9,10 +9,12 @@ import { Revelar } from "@/components/sistema/movimiento";
 
 type Props = { params: Promise<{ slug: string }> };
 
-export const generateStaticParams = () => SECCIONES.flatMap((s) => s.productos.map((p) => ({ slug: p.slug })));
+export const revalidate = 60;
+export const generateStaticParams = async () =>
+  (await cargarCatalogo()).flatMap((s) => s.productos.map((p) => ({ slug: p.slug })));
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const hallado = productoPorSlug((await params).slug);
+  const hallado = productoPorSlug(await cargarCatalogo(), (await params).slug);
   if (!hallado) return {};
   const { producto, seccion } = hallado;
   return {
@@ -26,7 +28,7 @@ export default async function PaginaProducto({ params }: Props) {
   const { slug } = await params;
   // Links shared before the new catalog used numeric ids.
   if (PRODUCTOS_VIEJOS[slug]) permanentRedirect(PRODUCTOS_VIEJOS[slug]);
-  const hallado = productoPorSlug(slug);
+  const hallado = productoPorSlug(await cargarCatalogo(), slug);
   if (!hallado) notFound();
   const { producto, seccion } = hallado;
   const hermanos = seccion.productos.filter((p) => p.slug !== producto.slug).slice(0, 4);
@@ -54,7 +56,7 @@ export default async function PaginaProducto({ params }: Props) {
           {producto.detalle && <p className="mt-2 text-body-lg text-tinta-2">{producto.detalle}</p>}
           <p className="mt-6 text-title tabular-nums">{precio(producto.precio)}</p>
 
-          {producto.incluye && (
+          {producto.incluye.length > 0 && (
             <div className="mt-8">
               <p className="text-caption text-tinta-3">Incluye</p>
               <ul className="mt-2 space-y-1.5 text-body">
@@ -66,7 +68,7 @@ export default async function PaginaProducto({ params }: Props) {
           )}
           {producto.nota && <p className="mt-6 text-body text-tinta-2">{producto.nota}</p>}
 
-          {seccion.adicionales && (
+          {seccion.adicionales.length > 0 && (
             <dl className="mt-8 divide-y divide-neutro-borde border-y border-neutro-borde">
               {seccion.adicionales.map((a) => (
                 <div key={a.nombre} className="flex justify-between gap-6 py-3 text-body">

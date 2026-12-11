@@ -54,9 +54,9 @@ export function TarjetaProducto({ producto, prioridad }: { producto: Producto; p
         className="aspect-[4/5] rounded-lg"
       />
       <h3 className="mt-3 text-body font-medium">{producto.nombre}</h3>
-      {(producto.detalle || producto.incluye) && (
+      {(producto.detalle || producto.incluye.length > 0) && (
         <p className="mt-0.5 text-caption text-tinta-3">
-          {producto.detalle ?? `Incluye ${producto.incluye!.join(", ").toLowerCase()}`}
+          {producto.detalle || `Incluye ${producto.incluye.join(", ").toLowerCase()}`}
         </p>
       )}
       <p className="mt-1.5 text-caption text-tinta-2">{precio(producto.precio)}</p>
