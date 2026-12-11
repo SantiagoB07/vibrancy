@@ -15,23 +15,34 @@ export default function Inicio() {
   return (
     <>
       {/* Hero: the brand first, no single piece. The only motion that plays on load, and only once. */}
-      <section className="bg-noche px-5 pt-36 pb-24 text-center text-tinta-inversa md:pt-48 md:pb-32">
-        <p className="animate-revelar bg-[linear-gradient(90deg,var(--oro-claro),var(--oro))] bg-clip-text text-body-lg font-medium text-transparent">
+      <section className="bg-noche px-5 pt-28 pb-24 text-center text-tinta-inversa md:pt-36 md:pb-32">
+        {/* The logo, painted in gold through its own shape. */}
+        <div aria-hidden className="logo-vibrancy relative mx-auto mb-6 h-28 w-36 overflow-hidden md:h-36 md:w-[184px]">
+          <div className="absolute inset-0 bg-[linear-gradient(135deg,var(--oro-claro),var(--oro)_55%,var(--oro-claro))]" />
+          <span
+            className="absolute inset-y-0 left-0 w-1/2 animate-brillar bg-[linear-gradient(90deg,transparent,rgb(255_255_255/0.7),transparent)]"
+            style={{ animationDelay: "900ms" }}
+          />
+        </div>
+        <p
+          className="animate-revelar bg-[linear-gradient(90deg,var(--oro-claro),var(--oro))] bg-clip-text text-body-lg font-medium text-transparent"
+          style={{ animationDelay: "300ms" }}
+        >
           Vibrancy Accesorios
         </p>
         <h1
           className="mx-auto mt-3 max-w-[12ch] animate-revelar text-[44px] leading-[1.02] font-medium tracking-[-0.035em] md:text-hero"
-          style={{ animationDelay: "120ms" }}
+          style={{ animationDelay: "420ms" }}
         >
           Arte hecho con amor.
         </h1>
         <p
           className="mx-auto mt-5 max-w-[40ch] animate-revelar text-body-lg text-tinta-inversa-2 md:text-[20px]"
-          style={{ animationDelay: "240ms" }}
+          style={{ animationDelay: "540ms" }}
         >
           Joyería, llaveros y regalos personalizados, grabados en Colombia.
         </p>
-        <div className="mt-8 flex animate-revelar items-center justify-center gap-6" style={{ animationDelay: "360ms" }}>
+        <div className="mt-8 flex animate-revelar items-center justify-center gap-6" style={{ animationDelay: "660ms" }}>
           <BotonEnlace href="/coleccion">Ver colección</BotonEnlace>
           <a
             href={enlaceWhatsApp("Hola, quiero personalizar un regalo.")}

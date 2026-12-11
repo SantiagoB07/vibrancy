@@ -77,7 +77,7 @@ primitivas:
 
 - **Una cosa se mueve a la vez** en cada región. Si dos animaciones compiten, una espera.
 - **El movimiento nace de la causa.** Lo que la clienta tocó es lo que se mueve; nada se anima
-  solo al cargar la página, salvo el titular del inicio.
+  solo al cargar la página, salvo el logo y el titular del inicio (el logo entra girando, como en la primera tienda, y lo cruza un brillo).
 - **Solo `transform`, `opacity` y `clip-path`.** Nunca alto, ancho ni posición: se siente pesado.
 - **Sin rebotes ni resortes.** El lujo se asienta; no rebota.
 - **Una animación nueva se arma con estas cinco.** Si no se puede, se discute antes de agregar
