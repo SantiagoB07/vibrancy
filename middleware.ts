@@ -9,8 +9,7 @@ export async function middleware(request: NextRequest) {
   // (instead of every public page) keeps new pages, robots.txt and sitemap.xml reachable.
   const privada =
       pathname.startsWith("/admin") ||
-      pathname.startsWith("/api/admin") ||
-      pathname.startsWith("/protected");
+      pathname.startsWith("/api/admin");
   if (!privada) {
     return NextResponse.next();
   }

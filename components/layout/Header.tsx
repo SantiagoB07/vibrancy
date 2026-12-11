@@ -23,7 +23,9 @@ export type EnlaceSeccion = { slug: string; nombre: string };
 export function Header({ secciones }: { secciones: EnlaceSeccion[] }) {
   const ruta = usePathname();
   const [bajo, setBajo] = useState(false);
-  const [menu, setMenu] = useState(false);
+  // The menu belongs to the page it was opened on, so navigating closes it.
+  const [menuEn, setMenuEn] = useState<string | null>(null);
+  const menu = menuEn === ruta;
   const sobreNoche = ruta === "/" && !bajo;
   // On a phone the menu has room for every section.
   const enlacesMenu = [
@@ -37,8 +39,6 @@ export function Header({ secciones }: { secciones: EnlaceSeccion[] }) {
     window.addEventListener("scroll", f, { passive: true });
     return () => window.removeEventListener("scroll", f);
   }, []);
-
-  useEffect(() => setMenu(false), [ruta]);
 
   return (
     <header
@@ -76,7 +76,7 @@ export function Header({ secciones }: { secciones: EnlaceSeccion[] }) {
         <div className="flex items-center gap-1">
           <button
             className="grid size-10 place-items-center rounded-full md:hidden"
-            onClick={() => setMenu((v) => !v)}
+            onClick={() => setMenuEn(menu ? null : ruta)}
             aria-expanded={menu}
             aria-label="Menú"
           >
