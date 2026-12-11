@@ -26,6 +26,8 @@ async function sesionAdmin() {
 function refrescarTienda() {
   // Store pages are cached (ISR); this makes the next visit read the new catalog.
   revalidatePath("/", "layout");
+  // The machine-readable views too (they also refresh on their own every minute).
+  for (const ruta of ["/llms.txt", "/catalogo.json", "/sitemap.xml"]) revalidatePath(ruta);
 }
 
 const texto = (f: FormData, k: string) => String(f.get(k) ?? "").trim();

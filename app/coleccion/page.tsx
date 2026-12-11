@@ -2,15 +2,22 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { cargarCatalogo } from "@/lib/catalogo";
 import { GrillaProductos } from "@/components/sistema/catalogo";
+import { DatosEstructurados } from "@/components/sistema/datos-estructurados";
+import { listaLd, PARA_AGENTES, SITIO } from "@/lib/sitio";
 import { Revelar } from "@/components/sistema/movimiento";
 
-export const metadata: Metadata = { title: "Colección" };
+export const metadata: Metadata = {
+  title: "Colección",
+  description: "Todo lo que hace Vibrancy, por sección, con precios en pesos colombianos.",
+  alternates: { canonical: "/coleccion", types: PARA_AGENTES },
+};
 export const revalidate = 60;
 
 export default async function Coleccion() {
   const secciones = await cargarCatalogo();
   return (
     <div className="mx-auto max-w-[1200px] px-5 pt-32 pb-24 md:px-8 md:pt-40">
+      <DatosEstructurados datos={listaLd("Colección Vibrancy", `${SITIO}/coleccion`, secciones.flatMap((s) => s.productos))} />
       <Revelar>
         <h1 className="text-display md:text-hero">Colección.</h1>
         <p className="mt-4 max-w-[44ch] text-body-lg text-tinta-2">

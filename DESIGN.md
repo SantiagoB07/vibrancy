@@ -108,4 +108,5 @@ primitivas:
 | Escenario, tarjetas y entrega | `components/sistema/catalogo.tsx` |
 | Catálogo: lectura y tipos | `lib/catalogo.ts` (datos en Supabase, esquema en `supabase/catalogo.sql`) |
 | Panel del catálogo | `app/admin/catalogo/` |
+| Vistas para agentes (llms.txt, JSON, schema.org) | `lib/sitio.ts` |
 | Piezas de pedidos anteriores (admin) | `lib/piezas.ts` |

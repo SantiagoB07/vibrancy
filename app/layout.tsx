@@ -5,11 +5,15 @@ import { Toaster } from "sonner";
 import "./globals.css";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { cargarCatalogo } from "@/lib/catalogo";
+import { PARA_AGENTES, SITIO, tiendaLd } from "@/lib/sitio";
+import { DatosEstructurados } from "@/components/sistema/datos-estructurados";
 
-const defaultUrl = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(defaultUrl),
+  metadataBase: new URL(SITIO),
+  // Where agents find the whole catalog without parsing HTML.
+  alternates: { types: PARA_AGENTES },
+  openGraph: { siteName: "Vibrancy Accesorios", locale: "es_CO", type: "website" },
   title: { default: "Vibrancy · Arte hecho con amor", template: "%s · Vibrancy" },
   description: "Joyería, llaveros y regalos personalizados, grabados en Colombia. Pide el tuyo por WhatsApp.",
 };
@@ -32,6 +36,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     <html lang="es" className={`${general.variable} ${cookie.variable} ${courgette.variable}`}>
       <body>
+        <DatosEstructurados datos={tiendaLd()} />
         <AppLayout secciones={(await cargarCatalogo()).map(({ slug, nombre }) => ({ slug, nombre }))}>{children}</AppLayout>
         <Toaster
           position="bottom-center"
