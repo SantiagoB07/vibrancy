@@ -8,6 +8,11 @@ import { cn } from "@/lib/utils";
  * The catalog's three pieces: a photo stage, a product card and a section card. Every photo sits on
  * the same lino stage; until a product has its photo, the stage shows its name instead, so a
  * missing photo reads as intentional and the grid keeps its rhythm.
+ *
+ * Photos blend with `darken`: any backdrop lighter than lino (white, or the cream of studio shots)
+ * becomes exactly lino, so no photo shows its square. `multiply` would darken a cream backdrop
+ * and leave a visible box. A 4% lift first puts cream backdrops a shade darker than lino above it
+ * too; the product itself barely changes.
  */
 
 export function Escenario({
@@ -32,7 +37,7 @@ export function Escenario({
           fill
           priority={prioridad}
           sizes={sizes}
-          className="object-contain p-[12%] mix-blend-multiply transition-transform duration-(--duracion-lenta) ease-(--ease-entrar) group-hover:scale-[1.03]"
+          className="object-contain p-[12%] mix-blend-darken brightness-[1.04] transition-transform duration-(--duracion-lenta) ease-(--ease-entrar) group-hover:scale-[1.03]"
         />
       )}
     </div>
