@@ -32,8 +32,8 @@ const LADO_MAX = 2000;
 
 /**
  * Phone photos weigh 5–10 MB; the store needs about 300 KB. Every photo is resized to at most
- * 2000 px on its longest side and saved as JPEG on white (the store shows it multiplied over lino,
- * so white reads as the background). JPEG also keeps share previews working: they can't draw WebP.
+ * 2000 px on its longest side and saved as JPEG on white (the store blends it with `darken` over lino,
+ * so white, or any backdrop lighter than lino, reads as the background). JPEG also keeps share previews working: they can't draw WebP.
  */
 async function prepararFoto(archivo: File): Promise<File> {
   let imagen: ImageBitmap;
@@ -106,7 +106,7 @@ export function EditorFotos({ inicial, carpeta }: { inicial: string[]; carpeta: 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {fotos.map((f, i) => (
           <div key={f} className="group relative aspect-square overflow-hidden rounded-lg bg-lino">
-            <Image src={f} alt="" fill sizes="200px" className="object-contain p-[10%] mix-blend-multiply" />
+            <Image src={f} alt="" fill sizes="200px" className="object-contain p-[10%] mix-blend-darken brightness-[1.04]" />
             {i === 0 && (
               <span className="absolute top-2 left-2 rounded-full bg-tinta px-2.5 py-1 text-[11px] text-porcelana">Portada</span>
             )}

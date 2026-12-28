@@ -85,7 +85,7 @@ export default async function AdminCatalogo({ searchParams }: { searchParams: Pr
                 <Link href={`/admin/catalogo/${p.id}`} className="flex min-w-0 flex-1 items-center gap-4 rounded-md hover:bg-neutro-hover">
                   <span className="relative size-14 shrink-0 overflow-hidden rounded-md bg-lino">
                     {p.fotos[0] ? (
-                      <Image src={p.fotos[0]} alt="" fill sizes="56px" className="object-contain p-1 mix-blend-multiply" />
+                      <Image src={p.fotos[0]} alt="" fill sizes="56px" className="object-contain p-1 mix-blend-darken brightness-[1.04]" />
                     ) : (
                       <span className="grid size-full place-items-center text-[10px] text-tinta-3">Sin foto</span>
                     )}
