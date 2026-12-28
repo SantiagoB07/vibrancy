@@ -68,6 +68,7 @@ export function Galeria({ fotos, nombre }: { fotos: string[]; nombre: string }) 
                 prioridad={i === 0}
                 sizes="(min-width: 768px) 600px, 100vw"
                 className="aspect-square"
+                classNameFoto="p-[2%]"
               />
             </button>
           ))}
@@ -94,11 +95,12 @@ export function Galeria({ fotos, nombre }: { fotos: string[]; nombre: string }) 
               aria-label={`Foto ${i + 1}`}
               aria-current={i === actual}
               className={cn(
-                "w-[18%] max-w-24 shrink-0 overflow-hidden rounded-md transition-[box-shadow,opacity] duration-(--duracion-rapida)",
-                i === actual ? "shadow-[inset_0_0_0_2px_var(--tinta)]" : "opacity-60 hover:opacity-100",
+                "relative w-[18%] max-w-24 shrink-0 overflow-hidden rounded-md",
+                // The ring is drawn over the photo so every thumbnail stays at full strength.
+                i === actual && "after:absolute after:inset-0 after:rounded-md after:shadow-[inset_0_0_0_2px_var(--tinta)]",
               )}
             >
-              <Escenario src={f} nombre="" sizes="96px" className="pointer-events-none aspect-square" />
+              <Escenario src={f} nombre="" sizes="96px" className="pointer-events-none aspect-square" classNameFoto="p-[3%]" />
             </button>
           ))}
         </div>
