@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { cargarCatalogo, precio, productoPorSlug, PRODUCTOS_VIEJOS } from "@/lib/catalogo";
-import { Escenario, GrillaProductos } from "@/components/sistema/catalogo";
+import { GrillaProductos } from "@/components/sistema/catalogo";
+import { Galeria } from "@/components/sistema/galeria";
 import { EnlaceWhatsApp } from "@/components/sistema/whatsapp";
 import { Revelar } from "@/components/sistema/movimiento";
 import { DatosEstructurados } from "@/components/sistema/datos-estructurados";
@@ -34,7 +35,6 @@ export default async function PaginaProducto({ params }: Props) {
   if (!hallado) notFound();
   const { producto, seccion } = hallado;
   const hermanos = seccion.productos.filter((p) => p.slug !== producto.slug).slice(0, 4);
-  const [portada, ...resto] = producto.fotos;
 
   return (
     <>
@@ -50,14 +50,7 @@ export default async function PaginaProducto({ params }: Props) {
       />
       <div className="mx-auto grid max-w-[1200px] gap-10 px-5 pt-20 pb-24 md:grid-cols-[1.15fr_1fr] md:gap-16 md:px-8 md:pt-28">
         <div className="md:sticky md:top-20 md:self-start">
-          <Escenario src={portada} nombre={producto.nombre} prioridad sizes="(min-width: 768px) 600px, 100vw" className="aspect-square rounded-xl" />
-          {resto.length > 0 && (
-            <div className="mt-3 grid grid-cols-4 gap-3">
-              {resto.map((f) => (
-                <Escenario key={f} src={f} nombre={producto.nombre} sizes="150px" className="aspect-square rounded-md" />
-              ))}
-            </div>
-          )}
+          <Galeria fotos={producto.fotos} nombre={producto.nombre} />
         </div>
 
         <div>
