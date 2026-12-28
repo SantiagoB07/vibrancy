@@ -21,12 +21,15 @@ export function Escenario({
   prioridad,
   sizes,
   className,
+  classNameFoto,
 }: {
   src?: string;
   nombre: string;
   prioridad?: boolean;
   sizes: string;
   className?: string;
+  /** Overrides for the photo itself, e.g. less padding where it has to read bigger. */
+  classNameFoto?: string;
 }) {
   return (
     <div className={cn("relative overflow-hidden bg-lino", className)}>
@@ -37,7 +40,10 @@ export function Escenario({
           fill
           priority={prioridad}
           sizes={sizes}
-          className="object-contain p-[12%] mix-blend-darken brightness-[1.04] transition-transform duration-(--duracion-lenta) ease-(--ease-entrar) group-hover:scale-[1.03]"
+          className={cn(
+            "object-contain p-[12%] mix-blend-darken brightness-[1.04] transition-transform duration-(--duracion-lenta) ease-(--ease-entrar) group-hover:scale-[1.03]",
+            classNameFoto,
+          )}
         />
       )}
     </div>
