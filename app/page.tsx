@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
 import { PARA_AGENTES } from "@/lib/sitio";
 import { cargarCatalogo } from "@/lib/catalogo";
 import { BotonEnlace } from "@/components/sistema/boton";
@@ -19,28 +21,40 @@ const CAPITULOS = [
   { titulo: "Listo para regalar.", linea: "En 2 días hábiles. Envío gratis en Bogotá y Soacha.", foto: "dije-sobre" },
 ];
 
+const COLGANTES = [
+  { slug: "dije-corazon", nombre: "Dije corazón", caida: "" },
+  { slug: "dije-ovalado", nombre: "Dije ovalado", caida: "translate-y-6 md:translate-y-10" },
+  { slug: "dije-circular", nombre: "Dije circular", caida: "" },
+];
+
 export default async function Inicio() {
   const secciones = await cargarCatalogo();
   const fotoDe = (slug: string) => secciones.flatMap((s) => s.productos).find((p) => p.slug === slug)?.fotos[0];
   return (
     <>
-      {/* Hero: the brand first, no single piece. The only motion that plays on load, and only once. */}
-      <section className="bg-noche px-5 pt-28 pb-24 text-center text-tinta-inversa md:pt-36 md:pb-32">
-        {/* The logo, painted in gold through its own shape. */}
-        <div aria-hidden className="logo-vibrancy relative mx-auto mb-6 h-28 w-36 overflow-hidden md:h-36 md:w-[184px]">
-          <div className="absolute inset-0 bg-[linear-gradient(135deg,var(--oro-claro),var(--oro)_55%,var(--oro-claro))]" />
-          <span
-            className="absolute inset-y-0 left-0 w-1/2 animate-brillar bg-[linear-gradient(90deg,transparent,rgb(255_255_255/0.7),transparent)]"
-            style={{ animationDelay: "900ms" }}
-          />
+      {/* Hero: three engraved pieces hang from the top of the page, then one line. */}
+      <section className="overflow-hidden pt-14 pb-20 text-center md:pt-12 md:pb-28">
+        <div className="mx-auto grid max-w-[1180px] grid-cols-3 items-start">
+          {COLGANTES.map((c) => {
+            const foto = fotoDe(c.slug);
+            return (
+              foto && (
+                <Link key={c.slug} href={`/producto/${c.slug}`} aria-label={c.nombre} className={cn("relative aspect-square", c.caida)}>
+                  <Image
+                    src={foto}
+                    alt={c.nombre}
+                    fill
+                    priority
+                    sizes="(min-width: 768px) 400px, 45vw"
+                    className="object-contain object-top brightness-[1.08] contrast-[1.12] mix-blend-multiply [mask-image:radial-gradient(ellipse_58%_108%_at_50%_0%,black_72%,transparent_100%)]"
+                  />
+                </Link>
+              )
+            );
+          })}
         </div>
-        <h1
-          className="mx-auto mt-3 max-w-[12ch] animate-revelar text-[44px] leading-[1.02] font-medium tracking-[-0.035em] md:text-hero"
-          style={{ animationDelay: "300ms" }}
-        >
-          Arte hecho con amor.
-        </h1>
-        <div className="mt-8 flex animate-revelar justify-center" style={{ animationDelay: "480ms" }}>
+        <h1 className="relative z-10 mt-6 px-5 text-[44px] leading-[1.02] font-medium tracking-[-0.035em] md:text-hero">Arte hecho con amor.</h1>
+        <div className="mt-6 flex justify-center">
           <BotonEnlace href="/coleccion">Ver colección</BotonEnlace>
         </div>
       </section>
@@ -53,7 +67,6 @@ export default async function Inicio() {
               <Escenario src={fotoDe(c.foto)} nombre={c.titulo} sizes="(min-width: 768px) 560px, 100vw" className="aspect-square rounded-xl" />
             </Revelar>
             <Revelar escalon={1}>
-              <p className="text-caption text-tinta-3 tabular-nums">0{i + 1}</p>
               <h2 className="mt-3 max-w-[14ch] text-headline md:text-display">{c.titulo}</h2>
               <p className="mt-4 max-w-[32ch] text-body-lg text-tinta-2">{c.linea}</p>
             </Revelar>

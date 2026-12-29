@@ -41,7 +41,7 @@ export function Escenario({
           priority={prioridad}
           sizes={sizes}
           className={cn(
-            "object-contain p-[12%] mix-blend-darken brightness-[1.04] transition-transform duration-(--duracion-lenta) ease-(--ease-entrar) group-hover:scale-[1.03]",
+            "object-contain p-[12%] mix-blend-darken brightness-[1.07] transition-transform duration-(--duracion-lenta) ease-(--ease-entrar) group-hover:scale-[1.03]",
             classNameFoto,
           )}
         />
