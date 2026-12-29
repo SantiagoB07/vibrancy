@@ -31,12 +31,14 @@ viven en `design/tokens.css`; este documento dice cuándo usarlos.
 
 ## Color
 
+- **Blanco y dorado.** La página es blanca y la acción principal es dorada con texto en tinta. Los
+  tokens conservan sus nombres: `porcelana` es el blanco y `granate` es el dorado de la acción.
 - **Un granate por vista.** Solo el botón que lleva a comprar o a diseñar es granate. Si una vista
   parece necesitar dos, una de las dos acciones es secundaria.
 - **Un solo neutro.** Hover, selección, bordes y subrayados son el mismo café cálido en
   transparencias fijas (5, 9, 12, 22 %). No se inventan grises nuevos.
-- **Oro y plata son materiales.** Aparecen en las piezas, sus muestras y filetes finos; nunca como
-  texto ni como fondo de un control.
+- **El dorado no es color de texto.** Sobre blanco no se lee: va de fondo del botón principal, en
+  las piezas, el logo, sus muestras y filetes finos.
 - **Proporción 70 · 20 · 7 · 3.** Porcelana, tinta, lino y granate.
 
 ## Tipografía

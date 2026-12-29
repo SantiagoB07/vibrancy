@@ -10,21 +10,21 @@
    5% hover, 9% selected, 12% borders, 22% strong edges and control underlines.
    Gold and silver are materials, never text or fills of UI. Ratios are against porcelain. */
 :root {
-  --porcelana: #f7f3ee; /* page */
-  --lino: #efe8df; /* behind product photos */
+  --porcelana: #ffffff; /* page */
+  --lino: #f7f2e8; /* behind product photos */
   --arena: #e4dacd; /* sunken panels */
   --blanco: #ffffff; /* controls at rest */
   --noche: #0e0b09; /* hero and campaign sections */
 
-  --tinta: #1b1612; /* titles, body · 16.2:1 */
+  --tinta: #221b12; /* titles, body · 16.2:1 */
   --tinta-2: #4a4038; /* secondary · 9.1:1 */
   --tinta-3: #6e6257; /* labels, hints · 5.4:1 (4.9:1 on lino) */
   --tinta-inversa: #f7f3ee;
   --tinta-inversa-2: #bdb2a6;
 
-  --granate: #6b1e2e; /* primary action · 11.3:1 behind white */
-  --granate-hover: #561522;
-  --granate-suave: rgb(107 30 46 / 0.08);
+  --granate: #cda961; /* primary action · 11.3:1 behind white */
+  --granate-hover: #bd974d;
+  --granate-suave: rgb(205 169 97 / 0.14);
 
   --oro-claro: #e7cf9f;
   --oro: #b08d57;

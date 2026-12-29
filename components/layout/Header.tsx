@@ -18,8 +18,7 @@ const enlaces = [
 export type EnlaceSeccion = { slug: string; nombre: string };
 
 /*
- * The header disappears into the page: porcelain, no shadow, a hairline only once the page scrolls.
- * Over the dark hero it turns inverse so it never fights the piece.
+ * The header disappears into the page: white, no shadow, a hairline only once the page scrolls.
  */
 export function Header({ secciones }: { secciones: EnlaceSeccion[] }) {
   const ruta = usePathname();
@@ -27,7 +26,6 @@ export function Header({ secciones }: { secciones: EnlaceSeccion[] }) {
   // The menu belongs to the page it was opened on, so navigating closes it.
   const [menuEn, setMenuEn] = useState<string | null>(null);
   const menu = menuEn === ruta;
-  const sobreNoche = ruta === "/" && !bajo;
   // On a phone the menu has room for every section.
   const enlacesMenu = [
     { href: "/coleccion", label: "Colección" },
@@ -45,7 +43,7 @@ export function Header({ secciones }: { secciones: EnlaceSeccion[] }) {
     <header
       className={cn(
         "fixed inset-x-0 top-0 z-40 transition-[background-color,color,box-shadow] duration-(--duracion-base) ease-(--ease-mover)",
-        sobreNoche ? "bg-transparent text-tinta-inversa" : "bg-porcelana/85 text-tinta backdrop-blur-xl",
+        "bg-porcelana/85 text-tinta backdrop-blur-xl",
         bajo && "shadow-[0_1px_0_var(--neutro-borde)]",
       )}
     >

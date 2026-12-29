@@ -9,10 +9,10 @@ import { cn } from "@/lib/utils";
  */
 const estilos = {
   principal:
-    "bg-granate text-blanco hover:bg-granate-hover disabled:bg-neutro-fuerte disabled:text-tinta-3",
+    "bg-granate text-tinta hover:bg-granate-hover disabled:bg-neutro-fuerte disabled:text-tinta-3",
   secundario: "bg-transparent text-tinta shadow-[inset_0_0_0_1px_var(--neutro-fuerte)] hover:bg-neutro-hover",
   inverso: "bg-porcelana text-tinta hover:bg-lino",
-  enlace: "text-granate hover:text-granate-hover px-0 h-auto",
+  enlace: "text-tinta underline decoration-granate decoration-2 underline-offset-4 px-0 h-auto",
 } as const;
 
 type Variante = keyof typeof estilos;
